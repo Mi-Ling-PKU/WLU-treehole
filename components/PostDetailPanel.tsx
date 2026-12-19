@@ -263,7 +263,15 @@ export function PostDetailPanel({
 
   return (
     <section className="space-y-5">
-      <article className="rounded-md border border-ink/10 bg-panel/90 p-5 shadow-soft">
+      <article
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
+            return;
+          }
+          openPostReply();
+        }}
+        className="cursor-pointer rounded-md border border-ink/10 bg-panel/90 p-5 shadow-soft"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t("洞主")}</span>
@@ -285,7 +293,6 @@ export function PostDetailPanel({
         <div
           role="button"
           tabIndex={0}
-          onClick={openPostReply}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();

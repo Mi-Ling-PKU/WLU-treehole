@@ -48,7 +48,7 @@ export function ReportButton({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" onClick={(event) => event.stopPropagation()}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

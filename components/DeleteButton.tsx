@@ -49,7 +49,7 @@ export function DeleteButton({
   }
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" onClick={(event) => event.stopPropagation()}>
       <button
         type="button"
         disabled={busy}

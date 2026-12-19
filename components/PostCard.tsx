@@ -30,11 +30,18 @@ export function PostCard({
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <article className={`rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}>
+    <article
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
+          return;
+        }
+        onSelect();
+      }}
+      className={`cursor-pointer rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}
+    >
       <div
         role="button"
         tabIndex={0}
-        onClick={onSelect}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();

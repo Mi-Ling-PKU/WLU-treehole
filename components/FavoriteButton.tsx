@@ -56,7 +56,7 @@ export function FavoriteButton({
   }
 
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="inline-flex items-center gap-1" onClick={(event) => event.stopPropagation()}>
       <button
         type="button"
         disabled={busy}

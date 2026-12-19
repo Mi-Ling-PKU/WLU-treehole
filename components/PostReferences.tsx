@@ -26,7 +26,7 @@ export function PostReferences({
 
   return (
     <div
-      className="mt-3 rounded-r-md border-l-2 border-moss/35 bg-mist/25 py-2 pl-3 pr-2"
+      className="mt-3 rounded-r-md border-l-2 border-moss/35 bg-mist/25"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
@@ -34,13 +34,13 @@ export function PostReferences({
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-ink/50 transition-colors hover:text-moss"
+        className="flex w-full items-center gap-1 rounded-r-md px-3 py-2 text-left text-xs font-medium text-ink/50 transition-colors hover:text-moss"
       >
         {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
         {open ? t("收起引用内容") : t("显示引用内容")}
       </button>
       {open ? (
-        <div className="mt-2 space-y-2">
+        <div className="space-y-2 px-3 pb-2">
           {references.map((reference, index) => (
             <Link
               key={reference.public_no}
