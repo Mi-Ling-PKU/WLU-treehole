@@ -289,7 +289,7 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
   const referencedNosByComment = new Map<string, number[]>();
   const allReferencedNos = new Set<number>();
   for (const comment of comments) {
-    const numbers = extractReferencedPublicNos(comment.content, post.public_no);
+    const numbers = extractReferencedPublicNos(comment.content, post.public_no, post.public_no, true);
     referencedNosByComment.set(comment.id, numbers);
     for (const number of numbers) {
       allReferencedNos.add(number);

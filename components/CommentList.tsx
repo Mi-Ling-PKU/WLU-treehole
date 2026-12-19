@@ -102,6 +102,7 @@ export function CommentList({
               className="whitespace-pre-wrap text-base leading-7 text-ink"
               stopPropagation
               withOrigin={withOrigin}
+              allowedReferenceNos={comment.references.map((reference) => reference.public_no)}
             />
           </div>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-ink/10 pt-3">

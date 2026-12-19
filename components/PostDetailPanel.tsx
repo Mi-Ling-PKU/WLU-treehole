@@ -226,6 +226,7 @@ export function PostDetailPanel({
         currentPublicNo={detail?.post.public_no ?? 0}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
         withOrigin={withOrigin}
+        allowedReferenceNos={replyingTo.references.map((reference) => reference.public_no)}
       />
     </article>
   ) : detail ? (
@@ -239,6 +240,7 @@ export function PostDetailPanel({
         currentPublicNo={detail.post.public_no}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
         withOrigin={withOrigin}
+        allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
       />
     </article>
   ) : null;
@@ -313,6 +315,7 @@ export function PostDetailPanel({
             className="whitespace-pre-wrap text-base leading-7 text-ink"
             stopPropagation
             withOrigin={withOrigin}
+            allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">

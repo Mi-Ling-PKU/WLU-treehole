@@ -161,6 +161,7 @@ export function PostCard({
           className="mt-3 line-clamp-5 whitespace-pre-wrap text-base leading-7 text-ink"
           stopPropagation
           withOrigin={false}
+          allowedReferenceNos={post.references.map((reference) => reference.public_no)}
         />
       </div>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">

@@ -10,13 +10,15 @@ export function ReferenceText({
   currentPublicNo,
   className,
   stopPropagation = false,
-  withOrigin = true
+  withOrigin = true,
+  allowedReferenceNos
 }: {
   content: string;
   currentPublicNo: number;
   className?: string;
   stopPropagation?: boolean;
   withOrigin?: boolean;
+  allowedReferenceNos?: number[];
 }) {
   const parts = content.split(/(\d+)/g);
 
@@ -24,7 +26,10 @@ export function ReferenceText({
     <p className={className}>
       {parts.map((part, index) => {
         const value = Number(part);
-        const isReference = /^\d+$/.test(part) && isReferenceNumber(value, currentPublicNo);
+        const isReference =
+          /^\d+$/.test(part) &&
+          value !== currentPublicNo &&
+          (allowedReferenceNos ? allowedReferenceNos.includes(value) : isReferenceNumber(value, currentPublicNo));
 
         if (!isReference) {
           return <span key={`${part}-${index}`}>{part}</span>;

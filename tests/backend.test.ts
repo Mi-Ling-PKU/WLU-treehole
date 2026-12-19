@@ -318,6 +318,21 @@ test("self-hosted backend end-to-end", async (t) => {
       }
     ]);
 
+    const later = createPostForUser(alice.user.id, "这是回复发布之后才出现的帖子。");
+    const laterDetail = getPostDetailForUser(alice.user.id, later.id);
+    assert.ok(laterDetail);
+    const commentReferencingLater = createCommentForUser(
+      bob.user.id,
+      third.id,
+      `回复里可以引用后来发布的 #${laterDetail.post.public_no}，但不能引用自己 #100002`
+    );
+    const detailWithLaterReference = getPostDetailForUser(alice.user.id, "100002");
+    const laterReferenceComment = detailWithLaterReference?.comments.find((comment) => comment.id === commentReferencingLater.id);
+    assert.deepEqual(laterReferenceComment?.references, [
+      { public_no: laterDetail.post.public_no, content: "这是回复发布之后才出现的帖子。" }
+    ]);
+    deleteOwnContentForUser(alice.user.id, "post", later.id);
+
     deleteOwnContentForUser(carol.user.id, "post", third.id);
     deleteOwnContentForUser(bob.user.id, "post", second.id);
   });
