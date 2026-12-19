@@ -11,6 +11,9 @@ import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import {
+  BOARD_POST_REMOVED_EVENT,
+  BOARD_POST_UPDATED_EVENT,
+  applyBoardPostUpdate,
   readBoardSnapshot,
   rememberReturnOrigin,
   saveBoardSnapshot,
@@ -116,6 +119,23 @@ export function PostBoard({
     window.addEventListener("treehole:refresh-board", refresh);
     return () => window.removeEventListener("treehole:refresh-board", refresh);
   }, [activeQuery, fetchPosts, searchScope]);
+
+  useEffect(() => {
+    const handleUpdated = (event: Event) => {
+      const post = (event as CustomEvent<PostSummary>).detail;
+      setPosts((current) => applyBoardPostUpdate(current, post, mode, activeQuery));
+    };
+    const handleRemoved = (event: Event) => {
+      const postId = (event as CustomEvent<string>).detail;
+      setPosts((current) => current.filter((post) => post.id !== postId));
+    };
+    window.addEventListener(BOARD_POST_UPDATED_EVENT, handleUpdated);
+    window.addEventListener(BOARD_POST_REMOVED_EVENT, handleRemoved);
+    return () => {
+      window.removeEventListener(BOARD_POST_UPDATED_EVENT, handleUpdated);
+      window.removeEventListener(BOARD_POST_REMOVED_EVENT, handleRemoved);
+    };
+  }, [activeQuery, mode]);
 
   function startPull(event: React.TouchEvent<HTMLElement>) {
     const target = event.target as HTMLElement;

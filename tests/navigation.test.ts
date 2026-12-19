@@ -39,11 +39,14 @@ import {
   readMessagesSnapshot,
   readReturnAnchor,
   readReturnOrigin,
+  removeBoardSnapshotPost,
   rememberReturnOrigin,
   saveBoardSnapshot,
   saveMessagesSnapshot,
-  saveReturnAnchor
+  saveReturnAnchor,
+  syncBoardSnapshotPost
 } from "@/lib/navigation";
+import type { PostSummary } from "@/lib/types";
 
 test("navigation snapshots are isolated by user id", () => {
   storage.clear();
@@ -72,6 +75,47 @@ test("return anchors are scoped to the user and current history entry", () => {
   assert.equal(readReturnAnchor("bob"), null);
   clearNavigationCache();
   assert.equal(readReturnAnchor("alice"), null);
+});
+
+test("detail updates sync both board snapshots", () => {
+  storage.clear();
+  const basePost = {
+    id: "p1",
+    public_no: 100000,
+    author_id: "author",
+    content: "test",
+    status: "active",
+    tag: null,
+    reply_count: 0,
+    favorite_count: 1,
+    report_count: 0,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+    is_favorited: true,
+    references: [],
+    reply_previews: []
+  } as PostSummary;
+  saveBoardSnapshot("alice", "all", { query: "", activeQuery: "", searchScope: "all", posts: [basePost] });
+  saveBoardSnapshot("alice", "favorites", { query: "", activeQuery: "", searchScope: "all", posts: [basePost] });
+
+  const withReply = {
+    ...basePost,
+    is_favorited: false,
+    favorite_count: 0,
+    reply_count: 1,
+    reply_previews: [{ id: "c1", sequence: 1, author_id: "bob", author_name: "Bob", author_sequence: 2, content: "回复" }]
+  };
+  syncBoardSnapshotPost("alice", withReply);
+  assert.equal(readBoardSnapshot("alice", "all")?.posts[0].reply_count, 1);
+  assert.equal(readBoardSnapshot("alice", "all")?.posts[0].is_favorited, false);
+  assert.deepEqual(readBoardSnapshot("alice", "favorites")?.posts, []);
+
+  syncBoardSnapshotPost("alice", { ...withReply, is_favorited: true, favorite_count: 1 });
+  assert.equal(readBoardSnapshot("alice", "favorites")?.posts[0].id, "p1");
+
+  removeBoardSnapshotPost("alice", "p1");
+  assert.deepEqual(readBoardSnapshot("alice", "all")?.posts, []);
+  assert.deepEqual(readBoardSnapshot("alice", "favorites")?.posts, []);
 });
 
 test("clearNavigationCache removes user navigation data but keeps drafts", () => {

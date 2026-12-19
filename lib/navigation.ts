@@ -32,6 +32,8 @@ const MESSAGES_PREFIX = "treehole:messages:";
 const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
 const ANCHOR_PREFIX = "treehole:anchor:";
 const BOARD_MODES = ["all", "favorites"] as const;
+export const BOARD_POST_UPDATED_EVENT = "treehole:board-post-updated";
+export const BOARD_POST_REMOVED_EVENT = "treehole:board-post-removed";
 
 function storage() {
   if (typeof window === "undefined") {
@@ -198,26 +200,35 @@ export function readReturnOrigin(userId: string, pathname: string): ReturnOrigin
   return origin && origin.href ? origin : null;
 }
 
+export function applyBoardPostUpdate(
+  posts: PostSummary[],
+  post: PostSummary,
+  mode: "all" | "favorites",
+  activeQuery: string
+) {
+  const exists = posts.some((item) => item.id === post.id);
+  let nextPosts = exists ? posts.map((item) => (item.id === post.id ? post : item)) : posts;
+  if (mode === "favorites" && activeQuery === "") {
+    if (post.is_favorited && !exists) {
+      nextPosts = [post, ...nextPosts];
+    } else if (!post.is_favorited) {
+      nextPosts = nextPosts.filter((item) => item.id !== post.id);
+    }
+  }
+  return nextPosts;
+}
+
 export function syncBoardSnapshotPost(userId: string, post: PostSummary) {
   for (const mode of BOARD_MODES) {
     const snapshot = readBoardSnapshot(userId, mode);
     if (!snapshot) {
       continue;
     }
-    const exists = snapshot.posts.some((item) => item.id === post.id);
-    let posts = exists ? snapshot.posts.map((item) => (item.id === post.id ? post : item)) : snapshot.posts;
-    if (mode === "favorites" && snapshot.activeQuery === "") {
-      if (post.is_favorited && !exists) {
-        posts = [post, ...posts];
-      } else if (!post.is_favorited) {
-        posts = posts.filter((item) => item.id !== post.id);
-      }
-    }
     saveBoardSnapshot(userId, mode, {
       query: snapshot.query,
       activeQuery: snapshot.activeQuery,
       searchScope: snapshot.searchScope,
-      posts
+      posts: applyBoardPostUpdate(snapshot.posts, post, mode, snapshot.activeQuery)
     });
   }
 }

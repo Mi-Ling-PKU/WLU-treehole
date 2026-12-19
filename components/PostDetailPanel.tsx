@@ -15,6 +15,8 @@ import { getPostDetail } from "@/lib/data";
 import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
 import {
+  BOARD_POST_REMOVED_EVENT,
+  BOARD_POST_UPDATED_EVENT,
   historyEntryKey,
   readReturnAnchor,
   removeBoardSnapshotPost,
@@ -53,6 +55,28 @@ export function PostDetailPanel({
   const [error, setError] = useState<string | null>(null);
   const restoredAnchorEntryRef = useRef<string | null>(null);
 
+  const publishPostUpdate = useCallback(
+    (post: PostDetail["post"]) => {
+      if (!user) {
+        return;
+      }
+      syncBoardSnapshotPost(user.id, post);
+      window.dispatchEvent(new CustomEvent(BOARD_POST_UPDATED_EVENT, { detail: post }));
+    },
+    [user]
+  );
+
+  const publishPostRemoval = useCallback(
+    (id: string) => {
+      if (!user) {
+        return;
+      }
+      removeBoardSnapshotPost(user.id, id);
+      window.dispatchEvent(new CustomEvent(BOARD_POST_REMOVED_EVENT, { detail: id }));
+    },
+    [user]
+  );
+
   const loadDetail = useCallback(async (options?: { silent?: boolean }) => {
     const silent = options?.silent ?? false;
     if (!silent) {
@@ -63,8 +87,8 @@ export function PostDetailPanel({
     try {
       const nextDetail = await getPostDetail(postId);
       setDetail(nextDetail);
-      if (nextDetail && user) {
-        syncBoardSnapshotPost(user.id, nextDetail.post);
+      if (nextDetail) {
+        publishPostUpdate(nextDetail.post);
       }
     } catch (loadError) {
       if (!silent) {
@@ -75,7 +99,7 @@ export function PostDetailPanel({
         setLoading(false);
       }
     }
-  }, [postId, t, user]);
+  }, [postId, publishPostUpdate, t]);
 
   useEffect(() => {
     setReplyingTo(null);
@@ -191,9 +215,7 @@ export function PostDetailPanel({
     setReplyingTo(null);
     if (nextDetail) {
       setDetail(nextDetail);
-      if (user) {
-        syncBoardSnapshotPost(user.id, nextDetail.post);
-      }
+      publishPostUpdate(nextDetail.post);
     } else {
       await loadDetail({ silent: true });
     }
@@ -206,15 +228,13 @@ export function PostDetailPanel({
     setDetail((current) =>
       current ? { ...current, post: { ...current.post, is_favorited: favorited, favorite_count: count } } : current
     );
-    if (nextPost && user) {
-      syncBoardSnapshotPost(user.id, nextPost);
+    if (nextPost) {
+      publishPostUpdate(nextPost);
     }
   }
 
   async function handlePostDeleted() {
-    if (user) {
-      removeBoardSnapshotPost(user.id, postId);
-    }
+    publishPostRemoval(postId);
     onPostDeleted?.();
   }
 
