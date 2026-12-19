@@ -134,12 +134,13 @@ export function PostCard({
                 onClick={onSelect}
                 aria-label={`${t("查看树洞")} #${post.public_no}`}
                 className={`relative w-52 shrink-0 self-start rounded-md border border-ink/10 p-2 text-left transition-colors hover:z-10 hover:border-ink/25 ${
-                  replyAuthorSurface(reply.author_id, post.author_id, reply.author_sequence) || "bg-panel"
+                  replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel"
                 } ${index > 0 ? "-ml-2" : ""}`}
               >
                 <span className="flex items-center gap-1.5">
                   <span
                     className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
+                      post.id,
                       reply.author_id,
                       post.author_id,
                       reply.author_sequence

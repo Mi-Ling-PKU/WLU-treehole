@@ -4,15 +4,23 @@ import { OP_AUTHOR_TONE, replyAuthorSurface, replyAuthorTone, replyFadeFor } fro
 
 test("post authors keep the original tone while different repliers get different tones", () => {
   const postAuthor = "author-1";
-  assert.equal(replyAuthorTone(postAuthor, postAuthor, 0), OP_AUTHOR_TONE);
-  assert.equal(replyAuthorSurface(postAuthor, postAuthor, 0), "");
-  assert.equal(replyAuthorSurface("replier-1", postAuthor, 1), "reply-tone reply-tone-0");
+  const postId = "post-1";
+  assert.equal(replyAuthorTone(postId, postAuthor, postAuthor, 0), OP_AUTHOR_TONE);
+  assert.equal(replyAuthorSurface(postId, postAuthor, postAuthor, 0), "");
   const tones = Array.from({ length: 8 }, (_, index) =>
-    replyAuthorTone(`replier-${index + 1}`, postAuthor, index + 1)
+    replyAuthorTone(postId, `replier-${index + 1}`, postAuthor, index + 1)
   );
   assert.equal(new Set(tones).size, 8);
   assert.ok(tones.every((tone) => tone !== OP_AUTHOR_TONE));
-  assert.equal(replyAuthorTone("replier-1", postAuthor, 9), tones[0]);
+  assert.equal(replyAuthorTone(postId, "replier-1", postAuthor, 9), tones[0]);
+});
+
+test("the same participant can get a different tone in another post", () => {
+  const postAuthor = "author-1";
+  const surfaces = ["post-1", "post-2", "post-3", "post-4"].map((postId) =>
+    replyAuthorSurface(postId, "replier-1", postAuthor, 1)
+  );
+  assert.ok(new Set(surfaces).size > 1);
 });
 
 test("reply strip fade follows overflow and scroll position", () => {

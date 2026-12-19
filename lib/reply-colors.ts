@@ -11,19 +11,28 @@ const REPLY_TONES = [
 
 export const OP_AUTHOR_TONE = "bg-mist text-moss";
 
-export function replyAuthorTone(authorId: string, postAuthorId: string, authorSequence: number) {
+function replyToneIndex(postId: string, authorSequence: number) {
+  let hash = 2166136261;
+  for (let index = 0; index < postId.length; index += 1) {
+    hash = Math.imul(hash ^ postId.charCodeAt(index), 16777619);
+  }
+  const offset = (hash >>> 0) % REPLY_TONES.length;
+  return (offset + Math.max(0, authorSequence - 1)) % REPLY_TONES.length;
+}
+
+export function replyAuthorTone(postId: string, authorId: string, postAuthorId: string, authorSequence: number) {
   if (authorId === postAuthorId) {
     return OP_AUTHOR_TONE;
   }
-  const index = Math.max(0, authorSequence - 1) % REPLY_TONES.length;
+  const index = replyToneIndex(postId, authorSequence);
   return `reply-tone-label ${REPLY_TONES[index]}`;
 }
 
-export function replyAuthorSurface(authorId: string, postAuthorId: string, authorSequence: number) {
+export function replyAuthorSurface(postId: string, authorId: string, postAuthorId: string, authorSequence: number) {
   if (authorId === postAuthorId) {
     return "";
   }
-  const index = Math.max(0, authorSequence - 1) % REPLY_TONES.length;
+  const index = replyToneIndex(postId, authorSequence);
   return `reply-tone ${REPLY_TONES[index]}`;
 }
 

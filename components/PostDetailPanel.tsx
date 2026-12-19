@@ -384,6 +384,7 @@ export function PostDetailPanel({
         {detail.comments.length === 0 ? <EmptyState title={t("还没有回复")} /> : null}
         <CommentList
           comments={sortedComments}
+          postId={detail.post.id}
           postAuthorId={detail.post.author_id}
           currentPublicNo={detail.post.public_no}
           onReply={openCommentReply}

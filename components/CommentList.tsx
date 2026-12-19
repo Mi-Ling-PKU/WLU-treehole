@@ -18,6 +18,7 @@ const formatter = new Intl.DateTimeFormat("zh-CN", {
 
 export function CommentList({
   comments,
+  postId,
   postAuthorId,
   onReply,
   onDeleted,
@@ -25,6 +26,7 @@ export function CommentList({
   withOrigin = true
 }: {
   comments: CommentView[];
+  postId: string;
   postAuthorId: string;
   onReply: (comment: CommentView) => void;
   onDeleted?: () => void;
@@ -46,12 +48,12 @@ export function CommentList({
             onReply(comment);
           }}
           className={`scroll-mt-20 cursor-pointer rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
-            replyAuthorSurface(comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
+            replyAuthorSurface(postId, comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${replyAuthorTone(comment.author_id, postAuthorId, comment.author_sequence)}`}>
+              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${replyAuthorTone(postId, comment.author_id, postAuthorId, comment.author_sequence)}`}>
                 {t(comment.author_name)}
               </span>
               <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{comment.sequence}</span>
