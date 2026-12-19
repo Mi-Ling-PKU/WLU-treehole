@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, LayoutGrid, Shield, Star } from "lucide-react";
+import { HeaderSettings } from "@/components/HeaderSettings";
 import { hasUnreadMessages, isCurrentUserAdmin } from "@/lib/data";
 import { subscribeAuth } from "@/lib/auth-client";
 
@@ -40,16 +41,16 @@ export function HeaderNav() {
   }, []);
 
   const linkClass = (active: boolean) =>
-    `relative inline-flex flex-1 basis-0 items-center justify-center gap-1 rounded-md px-3 py-2 text-center ${
+    `relative inline-flex h-9 flex-1 basis-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-center sm:px-3 ${
       active ? "bg-moss font-semibold text-onmoss" : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
     }`;
   const iconLinkClass = (active: boolean) =>
-    `relative inline-flex flex-1 basis-0 items-center justify-center gap-1 rounded-md px-3 py-2 text-center ${
+    `relative inline-flex h-9 flex-1 basis-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-center sm:px-3 ${
       active ? "bg-moss font-semibold text-onmoss" : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
     }`;
 
   return (
-    <nav className="flex w-full items-center justify-center gap-2 text-sm font-medium">
+    <nav className="flex w-full items-center justify-center gap-1 text-sm font-medium sm:gap-2">
       <Link className={linkClass(pathname === "/" || pathname.startsWith("/post/"))} href="/">
         <LayoutGrid size={15} aria-hidden="true" />
         广场
@@ -71,6 +72,7 @@ export function HeaderNav() {
           审核
         </Link>
       ) : null}
+      <HeaderSettings />
     </nav>
   );
 }

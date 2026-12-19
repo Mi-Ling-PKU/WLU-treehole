@@ -3,8 +3,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "树洞",
-  description: "一个匿名倾诉和回应的小站"
+  title: "W大树洞",
+  description: "W大树洞"
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

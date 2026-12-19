@@ -199,19 +199,25 @@ export function HeaderSettings() {
     solidBackground?.preset === "custom" ? solidBackground.color : theme === "dark" ? "#101827" : "#f4f1ea";
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex h-full flex-1 basis-0">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ink/10 text-ink/70 hover:bg-mist hover:text-ink dark:border-white/15 dark:text-white/80 dark:hover:bg-white/10 dark:hover:text-white"
+        className={`relative inline-flex h-9 w-full items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-center sm:px-3 ${
+          open
+            ? "bg-moss font-semibold text-onmoss"
+            : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
+        }`}
         aria-label="设置"
         title="设置"
+        aria-expanded={open}
       >
-        <Settings size={17} aria-hidden="true" />
+        <Settings size={15} aria-hidden="true" />
+        设置
       </button>
 
       {open ? (
-        <div className="absolute right-0 top-11 z-50 w-72 rounded-md border border-ink/10 bg-panel p-3 text-sm text-ink shadow-soft dark:border-white/10">
+        <div className="absolute right-0 top-[calc(100%+0.75rem)] z-50 max-h-[calc(100vh-5rem)] w-72 overflow-y-auto rounded-md border border-ink/10 bg-panel p-3 text-sm text-ink shadow-soft dark:border-white/10">
           <section className="border-b border-ink/10 pb-3 dark:border-white/10">
             <div className="flex min-w-0 items-center gap-2 text-ink/70">
               <UserRound size={16} aria-hidden="true" />
