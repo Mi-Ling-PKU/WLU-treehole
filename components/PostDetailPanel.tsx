@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownAZ, ArrowUpAZ, MessageSquareReply, X } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, MessageSquare, X } from "lucide-react";
 import { CommentComposer } from "@/components/CommentComposer";
 import { CommentList } from "@/components/CommentList";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
@@ -319,7 +319,7 @@ export function PostDetailPanel({
               onClick={openPostReply}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink/55 hover:bg-mist hover:text-ink"
             >
-              <MessageSquareReply size={14} aria-hidden="true" />
+              <MessageSquare size={14} aria-hidden="true" />
               {t("回复")}
             </button>
             <FavoriteButton
@@ -369,8 +369,8 @@ export function PostDetailPanel({
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-1.5 text-base font-semibold text-ink">
-            <MessageSquareReply size={16} aria-hidden="true" />
-            {detail.comments.length}
+            <MessageSquare size={16} aria-hidden="true" />
+            {t(detail.comments.length === 1 ? "1 条回复" : "{count} 条回复", { count: detail.comments.length })}
           </h2>
           <button
             type="button"

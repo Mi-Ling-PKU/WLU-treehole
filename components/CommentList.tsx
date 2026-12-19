@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquareReply } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
 import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
@@ -39,7 +39,13 @@ export function CommentList({
         <article
           id={`comment-${comment.id}`}
           key={comment.id}
-          className={`scroll-mt-20 rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
+          onClick={(event) => {
+            if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
+              return;
+            }
+            onReply(comment);
+          }}
+          className={`scroll-mt-20 cursor-pointer rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
             replyAuthorSurface(comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
           }`}
         >
@@ -65,7 +71,7 @@ export function CommentList({
               })}
             >
               <span className="mb-1 flex items-center gap-1 text-xs font-medium text-ink/50 group-hover:text-moss">
-                <MessageSquareReply size={12} aria-hidden="true" />
+                <MessageSquare size={12} aria-hidden="true" />
                 {t("回复 {author} #{sequence}", {
                   author: comment.reply_to_author_name ? t(comment.reply_to_author_name) : t("Unknown"),
                   sequence: comment.reply_to_sequence
@@ -80,7 +86,6 @@ export function CommentList({
           <div
             role="button"
             tabIndex={0}
-            onClick={() => onReply(comment)}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
@@ -103,7 +108,7 @@ export function CommentList({
               onClick={() => onReply(comment)}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink/55 hover:bg-mist hover:text-ink"
             >
-              <MessageSquareReply size={14} aria-hidden="true" />
+              <MessageSquare size={14} aria-hidden="true" />
               {t("回复")}
             </button>
             <div className="flex items-start gap-2">
