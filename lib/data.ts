@@ -1,6 +1,5 @@
 import { apiRequest, postJson } from "@/lib/api";
 import type { AuthUser } from "@/lib/auth-types";
-import { loadAuthUser } from "@/lib/auth-client";
 import type {
   AdminReportRow,
   Message,
@@ -10,10 +9,6 @@ import type {
 } from "@/lib/types";
 
 export type SearchScope = "posts" | "all";
-
-export async function getCurrentUser(): Promise<AuthUser | null> {
-  return loadAuthUser(true);
-}
 
 export async function isCurrentUserAdmin() {
   const result = await apiRequest<{ user: AuthUser | null }>("/api/auth/me");
