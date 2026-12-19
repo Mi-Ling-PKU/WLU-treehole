@@ -97,7 +97,7 @@ export function PostCard({
       </div>
       </article>
       {post.reply_previews?.length ? (
-        <div className="mt-2 w-[68%] max-w-[420px]">
+        <div className="mt-2 w-full">
           <div className="flex flex-nowrap overflow-x-auto pb-1">
             {post.reply_previews.map((reply, index) => (
               <button
