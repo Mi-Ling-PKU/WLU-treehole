@@ -18,7 +18,8 @@ export function PostCard({
   onReplySelect,
   onFavoriteChange,
   onFavoriteSuccess,
-  onDeleted
+  onDeleted,
+  searchQuery
 }: {
   post: PostSummary;
   selected?: boolean;
@@ -27,10 +28,14 @@ export function PostCard({
   onFavoriteChange?: (favorited: boolean, count: number) => void;
   onFavoriteSuccess?: (favorited: boolean, count: number) => void;
   onDeleted?: () => void;
+  searchQuery?: string;
 }) {
   const { t, locale } = useLanguage();
   const stripRef = useRef<HTMLDivElement>(null);
   const [replyFade, setReplyFade] = useState<ReplyFade>("none");
+  const previousSearchQueryRef = useRef("");
+  const normalizedSearchQuery = searchQuery?.trim().toLowerCase() ?? "";
+  const postContentMatches = normalizedSearchQuery.length > 0 && post.content.toLowerCase().includes(normalizedSearchQuery);
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   useEffect(() => {
@@ -53,6 +58,36 @@ export function PostCard({
       window.removeEventListener("resize", update);
     };
   }, [post.reply_previews]);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) {
+      return;
+    }
+    if (normalizedSearchQuery !== previousSearchQueryRef.current) {
+      previousSearchQueryRef.current = normalizedSearchQuery;
+      strip.scrollLeft = 0;
+    }
+    if (!normalizedSearchQuery || postContentMatches) {
+      return;
+    }
+    const firstMatch = post.reply_previews?.find((reply) =>
+      reply.content.toLowerCase().includes(normalizedSearchQuery)
+    );
+    if (!firstMatch) {
+      return;
+    }
+    const button = Array.from(strip.querySelectorAll<HTMLButtonElement>("button[data-reply-id]")).find(
+      (item) => item.dataset.replyId === firstMatch.id
+    );
+    if (!button) {
+      return;
+    }
+    const paddingLeft = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    const targetScrollLeft =
+      strip.scrollLeft + button.getBoundingClientRect().left - strip.getBoundingClientRect().left - paddingLeft;
+    strip.scrollLeft = Math.min(Math.max(0, targetScrollLeft), strip.scrollWidth - strip.clientWidth);
+  }, [normalizedSearchQuery, post.content, post.reply_previews, postContentMatches]);
 
   return (
     <div>
@@ -131,9 +166,14 @@ export function PostCard({
               <button
                 key={reply.id}
                 type="button"
+                data-reply-id={reply.id}
                 onClick={onSelect}
                 aria-label={`${t("查看树洞")} #${post.public_no}`}
-                className={`relative w-52 shrink-0 self-start rounded-md border border-ink/10 p-2 text-left transition-colors hover:z-10 hover:border-ink/25 ${
+                className={`relative w-52 shrink-0 self-start rounded-md border p-2 text-left transition-colors ${
+                  normalizedSearchQuery && reply.content.toLowerCase().includes(normalizedSearchQuery)
+                    ? "z-10 border-moss/70 ring-2 ring-moss/25"
+                    : "border-ink/10 hover:z-10 hover:border-ink/25"
+                } ${
                   replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel"
                 } ${index > 0 ? "-ml-2" : ""}`}
               >

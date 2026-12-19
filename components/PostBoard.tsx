@@ -364,6 +364,7 @@ export function PostBoard({
               onFavoriteChange={(favorited, count) => updatePostFavorite(post.id, favorited, count)}
               onFavoriteSuccess={(favorited) => removeUnfollowedFromFavorites(post.id, favorited)}
               onDeleted={() => void fetchPosts(activeQuery, searchScope)}
+              searchQuery={activeQuery && searchScope === "all" ? activeQuery : undefined}
             />
           ))}
         </div>
