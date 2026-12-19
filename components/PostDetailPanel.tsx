@@ -263,6 +263,18 @@ export function PostDetailPanel({
   const sortedComments = [...detail.comments].sort((a, b) =>
     replySort === "asc" ? a.sequence - b.sequence : b.sequence - a.sequence
   );
+  const writeReplyButton = (
+    <div className="rounded-md bg-panel/90">
+      <button
+        type="button"
+        onClick={openPostReply}
+        className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-moss/[0.12] px-4 text-base font-medium text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+      >
+        <MessageSquare size={18} aria-hidden="true" />
+        {t("写回复")}
+      </button>
+    </div>
+  );
 
   return (
     <section className="space-y-5">
@@ -389,6 +401,7 @@ export function PostDetailPanel({
             {replySort === "asc" ? t("顺序") : t("逆序")}
           </button>
         </div>
+        {replySort === "desc" ? writeReplyButton : null}
         {detail.comments.length === 0 ? <EmptyState title={t("还没有回复")} /> : null}
         <CommentList
           comments={sortedComments}
@@ -399,16 +412,7 @@ export function PostDetailPanel({
           onDeleted={refreshAll}
           withOrigin={withOrigin}
         />
-        <div className="rounded-md bg-panel/90">
-          <button
-            type="button"
-            onClick={openPostReply}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-moss/[0.12] px-4 text-base font-medium text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-          >
-            <MessageSquare size={18} aria-hidden="true" />
-            {t("写回复")}
-          </button>
-        </div>
+        {replySort === "asc" ? writeReplyButton : null}
       </section>
     </section>
   );
