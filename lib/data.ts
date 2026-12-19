@@ -49,11 +49,12 @@ export async function createPost(content: string) {
   await postJson("/api/posts", { content });
 }
 
-export async function createComment(postId: string, content: string, replyToCommentId?: string | null) {
-  await postJson(`/api/posts/${encodeURIComponent(postId)}/comments`, {
+export async function createComment(postId: string, content: string, replyToCommentId?: string | null): Promise<PostDetail | null> {
+  const result = await postJson<{ id: string; detail: PostDetail | null }>(`/api/posts/${encodeURIComponent(postId)}/comments`, {
     content,
     replyToCommentId: replyToCommentId ?? null
   });
+  return result.detail;
 }
 
 export async function setFavorite(postId: string, favorite: boolean) {

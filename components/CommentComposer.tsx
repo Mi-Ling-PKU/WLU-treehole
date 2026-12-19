@@ -4,20 +4,24 @@ import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { createComment } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
-import type { CommentView } from "@/lib/types";
+import type { CommentView, PostDetail } from "@/lib/types";
 
 export function CommentComposer({
   postId,
   replyingTo,
   onCancelReply,
+  onOptimistic,
   onCreated,
+  onFailed,
   surface = "card",
   draftKey
 }: {
   postId: string;
   replyingTo: CommentView | null;
   onCancelReply: () => void;
-  onCreated: () => void;
+  onOptimistic?: (content: string, replyTo: CommentView | null) => string | null;
+  onCreated: (detail: PostDetail | null) => void;
+  onFailed?: (tempId: string | null) => void;
   surface?: "card" | "plain";
   draftKey?: string;
 }) {
@@ -59,17 +63,22 @@ export function CommentComposer({
 
     setSubmitting(true);
     setStatus(null);
+    const text = content.trim();
+    const replyTarget = replyingTo;
+    let tempId: string | null = null;
 
     try {
-      await createComment(postId, content.trim(), replyingTo?.id ?? null);
+      tempId = onOptimistic?.(text, replyTarget) ?? null;
+      const detail = await createComment(postId, text, replyTarget?.id ?? null);
       if (draftKey) {
         window.localStorage.removeItem(draftKey);
       }
       setContent("");
       onCancelReply();
       setStatus(t("已回复。"));
-      onCreated();
+      onCreated(detail);
     } catch (error) {
+      onFailed?.(tempId);
       setStatus(error instanceof Error ? error.message : t("回复失败，请重试。"));
     } finally {
       setSubmitting(false);

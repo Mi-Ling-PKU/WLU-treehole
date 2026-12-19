@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDownAZ, ArrowUpAZ, Clock, MessageSquareReply, X } from "lucide-react";
 import { CommentComposer } from "@/components/CommentComposer";
 import { CommentList } from "@/components/CommentList";
@@ -12,8 +12,11 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
+import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
+import { readScrollPosition, saveScrollPosition } from "@/lib/navigation";
 import type { CommentView, PostDetail } from "@/lib/types";
+import { useAuthUser } from "@/lib/use-auth";
 
 export function PostDetailPanel({
   postId,
@@ -29,6 +32,7 @@ export function PostDetailPanel({
   withOrigin?: boolean;
 }) {
   const { t, locale } = useLanguage();
+  const { user } = useAuthUser();
   const formatter = new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "2-digit",
@@ -42,22 +46,30 @@ export function PostDetailPanel({
   const [replySort, setReplySort] = useState<"asc" | "desc">("asc");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const restoredScrollForRef = useRef<string | null>(null);
 
-  const loadDetail = useCallback(async () => {
+  const loadDetail = useCallback(async (options?: { silent?: boolean }) => {
     if (!postId) {
       setDetail(null);
       return;
     }
 
-    setLoading(true);
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
       setDetail(await getPostDetail(postId));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
+      if (!silent) {
+        setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [postId, t]);
 
@@ -68,15 +80,118 @@ export function PostDetailPanel({
     loadDetail();
   }, [initialReplyOpen, loadDetail]);
 
+  useEffect(() => {
+    if (!detail || !postId || restoredScrollForRef.current === postId) {
+      return;
+    }
+    restoredScrollForRef.current = postId;
+    const saved = readScrollPosition(window.location.pathname);
+    if (saved !== null) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.scrollTo(0, saved));
+      });
+    }
+  }, [detail, postId]);
+
+  useEffect(() => {
+    if (!postId) {
+      return;
+    }
+    const onScroll = () => saveScrollPosition(window.location.pathname);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [postId]);
+
   async function refreshAll() {
-    await loadDetail();
+    await loadDetail({ silent: true });
     onChanged?.();
   }
 
-  async function handleReplyCreated() {
+  function insertOptimisticReply(content: string, replyTarget: CommentView | null): string | null {
+    if (!detail || !user) {
+      return null;
+    }
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const now = new Date().toISOString();
+    const nextSequence = Math.max(0, ...detail.comments.map((comment) => comment.sequence)) + 1;
+    const existingParticipant = detail.participants.find((participant) => participant.user_id === user.id);
+    let participants = detail.participants;
+    let authorName = existingParticipant?.display_name;
+    if (!existingParticipant) {
+      const nextParticipantSequence = Math.max(0, ...detail.participants.map((participant) => participant.sequence)) + 1;
+      authorName = getGuestName(nextParticipantSequence - 1);
+      participants = [
+        ...detail.participants,
+        {
+          post_id: detail.post.id,
+          user_id: user.id,
+          display_name: authorName,
+          sequence: nextParticipantSequence,
+          created_at: now
+        }
+      ];
+    }
+    const optimisticComment: CommentView = {
+      id: tempId,
+      post_id: detail.post.id,
+      sequence: nextSequence,
+      author_id: user.id,
+      reply_to_comment_id: replyTarget?.id ?? null,
+      content,
+      status: "active",
+      tag: null,
+      report_count: 0,
+      created_at: now,
+      updated_at: now,
+      author_name: authorName ?? "Unknown",
+      reply_to_sequence: replyTarget?.sequence ?? null,
+      reply_to_author_name: replyTarget?.author_name ?? null,
+      reply_to_content: replyTarget?.content ?? null,
+      references: []
+    };
+    setDetail((current) =>
+      current
+        ? {
+            ...current,
+            participants,
+            post: { ...current.post, reply_count: current.post.reply_count + 1 },
+            comments: [...current.comments, optimisticComment]
+          }
+        : current
+    );
+    return tempId;
+  }
+
+  function removeOptimisticReply(tempId: string | null) {
+    if (!tempId) {
+      return;
+    }
+    setDetail((current) => {
+      if (!current || !current.comments.some((comment) => comment.id === tempId)) {
+        return current;
+      }
+      return {
+        ...current,
+        post: { ...current.post, reply_count: Math.max(0, current.post.reply_count - 1) },
+        comments: current.comments.filter((comment) => comment.id !== tempId)
+      };
+    });
+  }
+
+  async function handleReplyCreated(nextDetail: PostDetail | null) {
     setReplyOpen(false);
     setReplyingTo(null);
-    await refreshAll();
+    if (nextDetail) {
+      setDetail(nextDetail);
+    } else {
+      await loadDetail({ silent: true });
+    }
+  }
+
+  function updateFavorite(favorited: boolean, count: number) {
+    setDetail((current) =>
+      current ? { ...current, post: { ...current.post, is_favorited: favorited, favorite_count: count } } : current
+    );
   }
 
   async function handlePostDeleted() {
@@ -202,7 +317,7 @@ export function PostDetailPanel({
               postId={detail.post.id}
               count={detail.post.favorite_count}
               initialFavorited={detail.post.is_favorited}
-              onChanged={refreshAll}
+              onChange={updateFavorite}
             />
             {detail.post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
@@ -234,7 +349,9 @@ export function PostDetailPanel({
               setReplyOpen(false);
               setReplyingTo(null);
             }}
+            onOptimistic={insertOptimisticReply}
             onCreated={handleReplyCreated}
+            onFailed={removeOptimisticReply}
             surface="plain"
             draftKey={`treehole:draft:reply:${detail.post.id}:${replyingTo?.id ?? "post"}`}
           />

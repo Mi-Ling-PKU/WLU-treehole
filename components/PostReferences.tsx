@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import { rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
 import type { PostReference } from "@/lib/types";
 
 export function PostReferences({
@@ -42,8 +43,18 @@ export function PostReferences({
           {references.map((reference, index) => (
             <Link
               key={reference.public_no}
-              href={withOrigin ? `/post/${reference.public_no}?from=${currentPublicNo}` : `/post/${reference.public_no}`}
-              onClick={(event) => event.stopPropagation()}
+              href={`/post/${reference.public_no}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (withOrigin) {
+                  saveScrollPosition(`/post/${currentPublicNo}`);
+                  rememberReturnOrigin(`/post/${reference.public_no}`, {
+                    href: `/post/${currentPublicNo}`,
+                    labelKey: "返回#{number}",
+                    labelParams: { number: currentPublicNo }
+                  });
+                }
+              }}
               className={`group block rounded-sm ${index > 0 ? "border-t border-ink/10 pt-2" : ""}`}
             >
               <span className="block text-xs font-semibold text-moss">#{reference.public_no}</span>

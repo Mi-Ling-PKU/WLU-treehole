@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Mail, MailOpen, RotateCcw } from "lucide-react";
@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { listMessages, markAllMessagesRead, markMessageRead, markMessageUnread } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import { localizeServerMessage } from "@/lib/i18n-core";
+import { readMessagesSnapshot, rememberReturnOrigin, saveMessagesSnapshot } from "@/lib/navigation";
 import type { Message } from "@/lib/types";
 
 export default function MessagesPage() {
@@ -18,6 +19,9 @@ export default function MessagesPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const skipNextLoadRef = useRef(false);
+  const scrollYRef = useRef(0);
 
   const loadMessages = useCallback(async () => {
     setLoading(true);
@@ -33,8 +37,54 @@ export default function MessagesPage() {
   }, [t]);
 
   useEffect(() => {
+    const snapshot = readMessagesSnapshot();
+    if (snapshot) {
+      setMessages(snapshot.messages);
+      setLoading(false);
+      scrollYRef.current = snapshot.scrollY;
+      skipNextLoadRef.current = true;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.scrollTo(0, snapshot.scrollY));
+      });
+      void listMessages().then(setMessages).catch(() => {
+        // Keep the restored messages visible; explicit reload will surface errors.
+      });
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || skipNextLoadRef.current) {
+      skipNextLoadRef.current = false;
+      return;
+    }
     void loadMessages();
-  }, [loadMessages]);
+  }, [hydrated, loadMessages]);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    saveMessagesSnapshot(messages, scrollYRef.current || window.scrollY);
+    let frame = 0;
+    const onScroll = () => {
+      scrollYRef.current = window.scrollY;
+      if (frame) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        saveMessagesSnapshot(messages, window.scrollY);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, [hydrated, messages]);
 
   function notifyMessagesChanged() {
     window.dispatchEvent(new Event("treehole:messages-changed"));
@@ -76,10 +126,17 @@ export default function MessagesPage() {
     }
 
     try {
+      let nextMessages = messages;
       if (!message.read_at) {
         await markMessageRead(message.id);
+        nextMessages = messages.map((item) =>
+          item.id === message.id ? { ...item, read_at: new Date().toISOString() } : item
+        );
+        setMessages(nextMessages);
         notifyMessagesChanged();
       }
+      saveMessagesSnapshot(nextMessages, window.scrollY);
+      rememberReturnOrigin(`/post/${message.post_id}`, { href: "/messages", labelKey: "返回消息" });
       router.push(`/post/${message.post_id}`);
     } catch (openError) {
       setError(openError instanceof Error ? openError.message : t("打开失败，请重试。"));

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createCommentForUser } from "@/lib/server/forum";
+import { createCommentForUser, getPostDetailForUser } from "@/lib/server/forum";
 import { assertSameOrigin, errorResponse, readJson, requireRequestUser } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -12,7 +12,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     const { id } = await context.params;
     const body = await readJson(request);
     const result = createCommentForUser(user.id, id, body.content, body.replyToCommentId);
-    return NextResponse.json(result, { status: 201 });
+    const detail = getPostDetailForUser(user.id, id);
+    return NextResponse.json({ ...result, detail }, { status: 201 });
   } catch (error) {
     return errorResponse(error);
   }

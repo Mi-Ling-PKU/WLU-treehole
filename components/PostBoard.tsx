@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, RotateCcw, Search, Settings2 } from "lucide-react";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
@@ -11,6 +11,7 @@ import { PostDetailPanel } from "@/components/PostDetailPanel";
 import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
+import { readBoardSnapshot, rememberReturnOrigin, saveBoardSnapshot } from "@/lib/navigation";
 import type { PostSummary } from "@/lib/types";
 
 export function PostBoard({
@@ -42,6 +43,9 @@ export function PostBoard({
   const [detailReplyOpen, setDetailReplyOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const skipNextLoadRef = useRef(false);
+  const scrollYRef = useRef(0);
   const composerOpen = controlledComposerOpen ?? internalComposerOpen;
   const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
 
@@ -66,8 +70,68 @@ export function PostBoard({
   }, [activeQuery, layout, mode, searchScope, t]);
 
   useEffect(() => {
-    loadPosts();
-  }, [loadPosts]);
+    const snapshot = readBoardSnapshot(mode);
+    if (snapshot) {
+      setQuery(snapshot.query);
+      setActiveQuery(snapshot.activeQuery);
+      setSearchScope(snapshot.searchScope);
+      setPosts(snapshot.posts);
+      setLoading(false);
+      scrollYRef.current = snapshot.scrollY;
+      skipNextLoadRef.current = true;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.scrollTo(0, snapshot.scrollY));
+      });
+      void listPosts(snapshot.activeQuery ? "search" : mode, snapshot.activeQuery, snapshot.searchScope)
+        .then((nextPosts) => setPosts(nextPosts))
+        .catch(() => {
+          // Keep the restored list visible; explicit refresh will surface errors.
+        });
+    }
+    setHydrated(true);
+  }, [mode]);
+
+  useEffect(() => {
+    if (!hydrated || skipNextLoadRef.current) {
+      skipNextLoadRef.current = false;
+      return;
+    }
+    void loadPosts();
+  }, [hydrated, loadPosts]);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    const persist = () => {
+      saveBoardSnapshot(mode, {
+        query,
+        activeQuery,
+        searchScope,
+        posts,
+        scrollY: scrollYRef.current || window.scrollY
+      });
+    };
+    persist();
+    let frame = 0;
+    const onScroll = () => {
+      scrollYRef.current = window.scrollY;
+      if (frame) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        persist();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, [activeQuery, hydrated, mode, posts, query, searchScope]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,6 +143,12 @@ export function PostBoard({
     setActiveQuery("");
   }
 
+  function updatePostFavorite(postId: string, favorited: boolean, count: number) {
+    setPosts((current) =>
+      current.map((post) => (post.id === postId ? { ...post, is_favorited: favorited, favorite_count: count } : post))
+    );
+  }
+
   async function handleCreated() {
     setComposerOpen(false);
     await loadPosts();
@@ -86,7 +156,14 @@ export function PostBoard({
 
   function openPost(post: PostSummary, withReplyBox = false) {
     if (layout === "centered") {
-      router.push(withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`);
+      const target = withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`;
+      scrollYRef.current = window.scrollY;
+      saveBoardSnapshot(mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
+      rememberReturnOrigin(target, {
+        href: mode === "favorites" ? "/favorites" : "/",
+        labelKey: mode === "favorites" ? "返回关注" : "返回广场"
+      });
+      router.push(target);
       return;
     }
     setDetailReplyOpen(withReplyBox);
@@ -203,7 +280,7 @@ export function PostBoard({
               selected={post.id === selectedId}
               onSelect={() => openPost(post)}
               onReplySelect={() => openPost(post, true)}
-              onFavoriteChanged={loadPosts}
+              onFavoriteChange={(favorited, count) => updatePostFavorite(post.id, favorited, count)}
               onDeleted={loadPosts}
             />
           ))}

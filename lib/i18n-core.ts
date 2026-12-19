@@ -9,6 +9,8 @@ const en: Record<string, string> = {
   "操作失败，请重试。": "Action failed. Please try again.",
   "打开失败，请重试。": "Couldn't open it. Please try again.",
   "返回广场": "Back to Home",
+  "返回关注": "Back to Following",
+  "返回消息": "Back to messages",
   "返回#{number}": "Back to #{number}",
   "刷新": "Refresh",
   "关闭": "Close",

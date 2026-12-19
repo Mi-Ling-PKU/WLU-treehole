@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { isReferenceNumber } from "@/lib/references";
+import { rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
 
 export function ReferenceText({
   content,
@@ -31,10 +32,18 @@ export function ReferenceText({
         return (
           <Link
             key={`${part}-${index}`}
-            href={withOrigin ? `/post/${value}?from=${currentPublicNo}` : `/post/${value}`}
+            href={`/post/${value}`}
             onClick={(event) => {
               if (stopPropagation) {
                 event.stopPropagation();
+              }
+              if (withOrigin) {
+                saveScrollPosition(`/post/${currentPublicNo}`);
+                rememberReturnOrigin(`/post/${value}`, {
+                  href: `/post/${currentPublicNo}`,
+                  labelKey: "返回#{number}",
+                  labelParams: { number: currentPublicNo }
+                });
               }
             }}
             className="font-semibold text-moss underline decoration-moss/40 underline-offset-4 hover:text-ink hover:decoration-ink/50"

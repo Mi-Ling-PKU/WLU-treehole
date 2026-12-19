@@ -14,14 +14,14 @@ export function PostCard({
   selected,
   onSelect,
   onReplySelect,
-  onFavoriteChanged,
+  onFavoriteChange,
   onDeleted
 }: {
   post: PostSummary;
   selected?: boolean;
   onSelect: () => void;
   onReplySelect?: () => void;
-  onFavoriteChanged?: () => void;
+  onFavoriteChange?: (favorited: boolean, count: number) => void;
   onDeleted?: () => void;
 }) {
   const { t, locale } = useLanguage();
@@ -75,7 +75,7 @@ export function PostCard({
               postId={post.id}
               count={post.favorite_count}
               initialFavorited={post.is_favorited}
-              onChanged={onFavoriteChanged}
+              onChange={onFavoriteChange}
             />
             {post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
