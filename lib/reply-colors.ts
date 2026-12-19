@@ -26,3 +26,19 @@ export function replyAuthorSurface(authorId: string, postAuthorId: string, autho
   const index = Math.max(0, authorSequence - 1) % REPLY_TONES.length;
   return `reply-tone ${REPLY_TONES[index]}`;
 }
+
+export type ReplyFade = "none" | "right" | "left" | "both";
+
+export function replyFadeFor(scrollLeft: number, scrollWidth: number, clientWidth: number): ReplyFade {
+  const maxScroll = scrollWidth - clientWidth;
+  if (maxScroll <= 1) {
+    return "none";
+  }
+  if (scrollLeft <= 1) {
+    return "right";
+  }
+  if (scrollLeft >= maxScroll - 1) {
+    return "left";
+  }
+  return "both";
+}

@@ -101,16 +101,31 @@ textarea {
 
 .reply-tone {
   background-color: rgb(var(--color-panel) / 0.9);
-  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.16), rgb(var(--reply-tone-bg) / 0.16));
+  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.22), rgb(var(--reply-tone-bg) / 0.22));
 }
 
 .dark .reply-tone {
   background-color: rgb(var(--color-panel) / 0.9);
-  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.18), rgb(var(--reply-tone-bg) / 0.18));
+  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.26), rgb(var(--reply-tone-bg) / 0.26));
 }
 
 .reply-tone-label {
   color: rgb(var(--reply-tone-fg));
+}
+
+.reply-fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.reply-fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
+  mask-image: linear-gradient(to right, transparent, #000 2rem);
+}
+
+.reply-fade-both {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
 .reply-tone-0 { --reply-tone-bg: 96 124 153; --reply-tone-fg: 54 78 102; }

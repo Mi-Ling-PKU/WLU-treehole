@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { OP_AUTHOR_TONE, replyAuthorSurface, replyAuthorTone } from "@/lib/reply-colors";
+import { OP_AUTHOR_TONE, replyAuthorSurface, replyAuthorTone, replyFadeFor } from "@/lib/reply-colors";
 
 test("post authors keep the original tone while different repliers get different tones", () => {
   const postAuthor = "author-1";
@@ -13,4 +13,11 @@ test("post authors keep the original tone while different repliers get different
   assert.equal(new Set(tones).size, 8);
   assert.ok(tones.every((tone) => tone !== OP_AUTHOR_TONE));
   assert.equal(replyAuthorTone("replier-1", postAuthor, 9), tones[0]);
+});
+
+test("reply strip fade follows overflow and scroll position", () => {
+  assert.equal(replyFadeFor(0, 300, 300), "none");
+  assert.equal(replyFadeFor(0, 500, 300), "right");
+  assert.equal(replyFadeFor(100, 500, 300), "both");
+  assert.equal(replyFadeFor(200, 500, 300), "left");
 });

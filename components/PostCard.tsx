@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -7,7 +8,7 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
-import { replyAuthorSurface, replyAuthorTone } from "@/lib/reply-colors";
+import { replyAuthorSurface, replyAuthorTone, replyFadeFor, type ReplyFade } from "@/lib/reply-colors";
 import type { PostSummary } from "@/lib/types";
 
 export function PostCard({
@@ -28,7 +29,30 @@ export function PostCard({
   onDeleted?: () => void;
 }) {
   const { t, locale } = useLanguage();
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [replyFade, setReplyFade] = useState<ReplyFade>("none");
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) {
+      setReplyFade("none");
+      return;
+    }
+    const update = () => {
+      setReplyFade(replyFadeFor(strip.scrollLeft, strip.scrollWidth, strip.clientWidth));
+    };
+    update();
+    strip.addEventListener("scroll", update, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(strip);
+    window.addEventListener("resize", update);
+    return () => {
+      strip.removeEventListener("scroll", update);
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [post.reply_previews]);
 
   return (
     <div>
@@ -98,7 +122,10 @@ export function PostCard({
       </article>
       {post.reply_previews?.length ? (
         <div className="mt-2 w-full">
-          <div className="flex flex-nowrap overflow-x-auto pb-1">
+          <div
+            ref={stripRef}
+            className={`flex flex-nowrap overflow-x-auto pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
+          >
             {post.reply_previews.map((reply, index) => (
               <button
                 key={reply.id}
