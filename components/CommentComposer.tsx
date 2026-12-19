@@ -51,7 +51,7 @@ export function CommentComposer({
     event.preventDefault();
 
     if (!content.trim()) {
-      setStatus("写一点内容再回复。");
+      setStatus("写点内容再回复。");
       return;
     }
 
@@ -68,7 +68,7 @@ export function CommentComposer({
       setStatus("已回复。");
       onCreated();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "暂时回复不了，请稍后再试。");
+      setStatus(error instanceof Error ? error.message : "回复失败，请重试。");
     } finally {
       setSubmitting(false);
     }

@@ -13,7 +13,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
 
   async function submit() {
     if (!reason.trim()) {
-      setMessage("请写下举报原因。");
+      setMessage("请填写原因。");
       return;
     }
 
@@ -25,7 +25,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
       setOpen(false);
       setMessage("已收到举报。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "暂时提交不了举报，请稍后再试。");
+      setMessage(error instanceof Error ? error.message : "提交失败，请重试。");
     } finally {
       setBusy(false);
     }
@@ -47,7 +47,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             rows={3}
-            placeholder="说明你认为需要处理的原因"
+            placeholder="举报原因"
             className="focus-ring w-full rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm"
           />
           <div className="mt-2 flex justify-end gap-2">

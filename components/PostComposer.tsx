@@ -47,7 +47,7 @@ export function PostComposer({
     event.preventDefault();
 
     if (!content.trim()) {
-      setStatus("写一点内容再发布。");
+      setStatus("写点内容再发布。");
       return;
     }
 
@@ -63,7 +63,7 @@ export function PostComposer({
       setStatus("已发布。");
       onCreated();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "暂时发布不了，请稍后再试。");
+      setStatus(error instanceof Error ? error.message : "发布失败，请重试。");
     } finally {
       setSubmitting(false);
     }
@@ -131,7 +131,7 @@ export function PostComposer({
         value={content}
         onChange={(event) => setContent(event.target.value)}
         rows={10}
-        placeholder="这里不会公开显示你的账号。"
+        placeholder="写点什么..."
         className="focus-ring mt-3 w-full rounded-md border border-ink/15 bg-paper px-3 py-3 text-sm leading-6"
       />
       <div className="mt-3 flex flex-wrap items-center justify-end gap-3">

@@ -29,7 +29,7 @@ export default function MessagesPage() {
     try {
       setMessages(await listMessages());
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "暂时加载不了消息，请稍后再试。");
+      setError(loadError instanceof Error ? loadError.message : "加载失败，请重试。");
     } finally {
       setLoading(false);
     }
@@ -49,7 +49,7 @@ export default function MessagesPage() {
       await loadMessages();
       notifyMessagesChanged();
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : "暂时无法标记已读。");
+      setError(markError instanceof Error ? markError.message : "操作失败，请重试。");
     }
   }
 
@@ -59,7 +59,7 @@ export default function MessagesPage() {
       await loadMessages();
       notifyMessagesChanged();
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : "暂时无法设为未读。");
+      setError(markError instanceof Error ? markError.message : "操作失败，请重试。");
     }
   }
 
@@ -69,7 +69,7 @@ export default function MessagesPage() {
       await loadMessages();
       notifyMessagesChanged();
     } catch (markError) {
-      setError(markError instanceof Error ? markError.message : "暂时无法全部标记已读。");
+      setError(markError instanceof Error ? markError.message : "操作失败，请重试。");
     }
   }
 
@@ -85,7 +85,7 @@ export default function MessagesPage() {
       }
       router.push(`/post/${message.post_id}`);
     } catch (openError) {
-      setError(openError instanceof Error ? openError.message : "暂时无法打开这条树洞。");
+      setError(openError instanceof Error ? openError.message : "打开失败，请重试。");
     }
   }
 
@@ -100,7 +100,6 @@ export default function MessagesPage() {
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-white">消息</h1>
-            <p className="mt-2 text-sm text-white/75">回复提醒和站点通知会出现在这里。</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -123,7 +122,7 @@ export default function MessagesPage() {
         </div>
 
         {error ? <p className="mb-4 rounded-md bg-clay/10 p-3 text-sm text-clay">{error}</p> : null}
-        {!loading && !error && messages.length === 0 ? <EmptyState title="还没有消息" text="有新的回复或通知时会显示在这里。" /> : null}
+        {!loading && !error && messages.length === 0 ? <EmptyState title="还没有消息" /> : null}
 
         <div className="space-y-3">
           {messages.map((message) => (

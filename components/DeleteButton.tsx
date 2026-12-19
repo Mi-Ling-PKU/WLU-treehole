@@ -40,7 +40,7 @@ export function DeleteButton({
       setConfirming(false);
       onDeleted?.();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "暂时删除不了，请稍后再试。");
+      setMessage(error instanceof Error ? error.message : "删除失败，请重试。");
     } finally {
       setBusy(false);
     }

@@ -51,7 +51,7 @@ export function PostDetailPanel({
     try {
       setDetail(await getPostDetail(postId));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "暂时加载不了这个树洞，请稍后再试。");
+      setError(loadError instanceof Error ? loadError.message : "加载失败，请重试。");
     } finally {
       setLoading(false);
     }
@@ -119,13 +119,13 @@ export function PostDetailPanel({
   if (!postId) {
     return (
       <div className="rounded-md border border-dashed border-ink/20 bg-panel/90 p-8 text-center text-sm text-ink/55">
-        选择一条树洞查看完整回复。
+        选择一条树洞
       </div>
     );
   }
 
   if (loading) {
-    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">正在加载...</div>;
+    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">加载中...</div>;
   }
 
   if (error) {
@@ -133,7 +133,7 @@ export function PostDetailPanel({
   }
 
   if (!detail) {
-    return <EmptyState title="没有找到这个树洞" text="它可能已被删除。" />;
+    return <EmptyState title="没有找到这个树洞" />;
   }
 
   const sortedComments = [...detail.comments].sort((a, b) =>
@@ -245,7 +245,7 @@ export function PostDetailPanel({
             {replySort === "asc" ? "顺序" : "逆序"}
           </button>
         </div>
-        {detail.comments.length === 0 ? <EmptyState title="还没有回复" text="你可以留下第一条回应。" /> : null}
+        {detail.comments.length === 0 ? <EmptyState title="还没有回复" /> : null}
         <CommentList
           comments={sortedComments}
           currentPublicNo={detail.post.public_no}

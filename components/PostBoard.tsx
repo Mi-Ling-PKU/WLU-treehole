@@ -55,7 +55,7 @@ export function PostBoard({
         return layout === "split" ? nextPosts[0]?.id ?? null : null;
       });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "暂时加载不了内容，请稍后再试。");
+      setError(loadError instanceof Error ? loadError.message : "加载失败，请重试。");
     } finally {
       setLoading(false);
     }
@@ -202,10 +202,10 @@ export function PostBoard({
           </button>
         ) : null}
 
-        {loading ? <p className="text-sm text-white/75">正在加载...</p> : null}
+        {loading ? <p className="text-sm text-white/75">加载中...</p> : null}
         {error ? <p className="rounded-md bg-clay/10 p-3 text-sm text-clay">{error}</p> : null}
         {!loading && !error && posts.length === 0 ? (
-          <EmptyState title={mode === "favorites" ? "还没有关注" : "还没有内容"} text={mode === "favorites" ? "关注树洞后，它们会出现在这里。" : "发布第一条内容后，它会出现在这里。"} />
+          <EmptyState title={mode === "favorites" ? "还没有关注" : "还没有内容"} />
         ) : null}
 
         <div className="space-y-4">

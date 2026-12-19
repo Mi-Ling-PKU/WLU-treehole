@@ -30,7 +30,7 @@ export default function AdminPage() {
       setIsAdmin(allowed);
       setReports(allowed ? await listAdminReports() : []);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "暂时无法加载审核内容，请稍后再试。");
+      setMessage(error instanceof Error ? error.message : "加载失败，请重试。");
     } finally {
       setLoading(false);
     }
@@ -52,7 +52,7 @@ export default function AdminPage() {
       });
       await loadAdmin();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "操作没有成功，请稍后再试。");
+      setMessage(error instanceof Error ? error.message : "操作失败，请重试。");
     }
   }
 
@@ -62,7 +62,7 @@ export default function AdminPage() {
       await reviewReport(reportId, status);
       await loadAdmin();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "操作没有成功，请稍后再试。");
+      setMessage(error instanceof Error ? error.message : "操作失败，请重试。");
     }
   }
 
@@ -77,7 +77,6 @@ export default function AdminPage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-white">内容审核</h1>
-            <p className="mt-2 text-sm text-white/75">处理举报、折叠内容、删除内容或暂时限制违规账号。</p>
           </div>
           {isAdmin ? (
             <button
@@ -91,20 +90,19 @@ export default function AdminPage() {
           ) : null}
         </div>
 
-        {loading ? <p className="text-sm text-white/75">正在加载...</p> : null}
+        {loading ? <p className="text-sm text-white/75">加载中...</p> : null}
         {message ? <p className="mb-4 rounded-md bg-clay/10 p-3 text-sm text-clay">{message}</p> : null}
 
         {!loading && !isAdmin ? (
           <div className="rounded-md border border-ink/10 bg-panel/90 p-5 shadow-soft">
             <div className="flex items-center gap-2 font-semibold text-ink">
               <ShieldAlert size={18} aria-hidden="true" />
-              你目前不能访问这个页面
+              仅管理员可访问
             </div>
-            <p className="mt-2 text-sm leading-6 text-ink/60">这个页面只对站点管理员开放。你仍然可以返回广场浏览和发布内容。</p>
           </div>
         ) : null}
 
-        {!loading && isAdmin && reports.length === 0 ? <EmptyState title="暂无举报" text="用户提交举报后会出现在这里。" /> : null}
+        {!loading && isAdmin && reports.length === 0 ? <EmptyState title="暂无举报" /> : null}
 
         <div className="space-y-4">
           {reports.map((report) => {

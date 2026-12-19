@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, KeyRound, LogIn, MailCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, LogIn, MailCheck, UserPlus } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
 import { setAuthUser } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
@@ -43,7 +43,7 @@ export default function LoginPage() {
       } else if (verificationEmail === null) {
         await postJson("/api/auth/register", { email, password });
         setVerificationEmail(email.trim().toLowerCase());
-        setStatus("验证码已发送到你的西湖大学邮箱，请在 10 分钟内输入 6 位验证码。");
+        setStatus("验证码已发送，10 分钟内有效。");
       } else {
         const result = await postJson<{ user: AuthUser }>("/api/auth/verify-email", {
           email: verificationEmail,
@@ -68,7 +68,7 @@ export default function LoginPage() {
     setStatus(null);
     try {
       await postJson("/api/auth/resend-verification", { email: verificationEmail });
-      setStatus("如果该邮箱仍在等待验证，新的验证码已经发送，请留意收件箱和垃圾邮件。");
+      setStatus("如果该邮箱等待验证，新的验证码已发送。");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "暂时无法发送验证码，请稍后再试。");
     } finally {
@@ -91,11 +91,9 @@ export default function LoginPage() {
 
       <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-ink">{verifying ? "验证校内邮箱" : mode === "login" ? "登录" : "注册"}</h1>
-          <p className="mt-2 text-sm leading-6 text-ink/60">
-            {verifying
-              ? `验证码已发送到 ${verificationEmail}，输入邮件中的 6 位数字完成注册。`
-              : "仅限使用西湖大学官方邮箱（@westlake.edu.cn）注册。账号只用于保存参与状态，公开页面不会显示邮箱。"}
+          <h1 className="text-xl font-semibold text-ink">{verifying ? "验证邮箱" : mode === "login" ? "登录" : "注册"}</h1>
+          <p className="mt-1 text-sm text-ink/55">
+            {verifying ? `验证码已发送至 ${verificationEmail}` : "仅限 @westlake.edu.cn 邮箱，邮箱不会公开。"}
           </p>
         </div>
 
@@ -123,7 +121,7 @@ export default function LoginPage() {
             <>
               <div>
                 <label htmlFor="code" className="text-sm font-medium text-ink">
-                  邮箱验证码
+                  验证码
                 </label>
                 <input
                   id="code"
@@ -145,11 +143,11 @@ export default function LoginPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-white hover:bg-moss/90 disabled:opacity-50"
               >
                 <MailCheck size={16} aria-hidden="true" />
-                {submitting ? "正在验证..." : "验证并完成注册"}
+                {submitting ? "验证中..." : "验证"}
               </button>
               <div className="flex items-center justify-between gap-3 text-sm">
                 <button type="button" onClick={resendCode} disabled={submitting} className="font-medium text-moss hover:underline disabled:opacity-50">
-                  重新发送验证码
+                  重新发送
                 </button>
                 <button type="button" onClick={changeVerificationEmail} disabled={submitting} className="text-ink/60 hover:text-ink hover:underline disabled:opacity-50">
                   更换邮箱
@@ -160,7 +158,7 @@ export default function LoginPage() {
             <>
               <div>
                 <label htmlFor="email" className="text-sm font-medium text-ink">
-                  西湖大学邮箱
+                  邮箱
                 </label>
                 <input
                   id="email"
@@ -196,14 +194,8 @@ export default function LoginPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-white hover:bg-moss/90 disabled:opacity-50"
               >
                 {mode === "login" ? <LogIn size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
-                {submitting ? "正在提交..." : mode === "login" ? "登录" : "注册并发送验证码"}
+                {submitting ? "提交中..." : mode === "login" ? "登录" : "注册"}
               </button>
-              {mode === "signup" ? (
-                <p className="flex items-start gap-2 text-xs leading-5 text-ink/55">
-                  <KeyRound size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  注册后需要输入发送到校内邮箱的验证码，验证成功才会创建账号。
-                </p>
-              ) : null}
             </>
           )}
         </form>
