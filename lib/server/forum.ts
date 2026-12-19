@@ -210,7 +210,8 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
       ...comment,
       author_name: nameByUser.get(comment.author_id) ?? "Unknown",
       reply_to_sequence: replied?.sequence ?? null,
-      reply_to_author_name: replied ? nameByUser.get(replied.author_id) ?? null : null
+      reply_to_author_name: replied ? nameByUser.get(replied.author_id) ?? null : null,
+      reply_to_content: replied?.content ?? null
     };
   });
 

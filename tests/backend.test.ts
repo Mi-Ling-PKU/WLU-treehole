@@ -169,6 +169,8 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.equal(detail.comments[1].author_name, "Bob");
     assert.equal(detail.comments[1].reply_to_sequence, 1);
     assert.equal(detail.comments[1].reply_to_author_name, "Alice");
+    assert.equal(detail.comments[1].reply_to_content, "看起来不错，中午去试试");
+    assert.equal(detail.comments[0].reply_to_content, null);
     assert.equal(listMessagesForUser(bob.user.id).length, 1);
     assert.equal(listMessagesForUser(alice.user.id).length, 2);
 

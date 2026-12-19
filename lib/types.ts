@@ -76,6 +76,7 @@ export type CommentView = Comment & {
   author_name: string;
   reply_to_sequence: number | null;
   reply_to_author_name: string | null;
+  reply_to_content: string | null;
 };
 
 export type PostDetail = {

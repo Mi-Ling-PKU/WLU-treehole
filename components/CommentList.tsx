@@ -27,7 +27,11 @@ export function CommentList({
   return (
     <div className="space-y-3">
       {comments.map((comment) => (
-        <article id={`comment-${comment.id}`} key={comment.id} className="scroll-mt-20 rounded-md border border-ink/10 bg-panel/90 p-4">
+        <article
+          id={`comment-${comment.id}`}
+          key={comment.id}
+          className="scroll-mt-20 rounded-md border border-ink/10 bg-panel/90 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{comment.author_name}</span>
@@ -35,17 +39,24 @@ export function CommentList({
               {comment.status === "folded" ? (
                 <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">已折叠</span>
               ) : null}
-              {comment.reply_to_sequence && comment.reply_to_comment_id ? (
-                <a
-                  href={`#comment-${comment.reply_to_comment_id}`}
-                  className="rounded-md bg-moss/10 px-2 py-1 text-xs font-medium text-moss hover:bg-moss/15 hover:text-moss"
-                >
-                  回复 {comment.reply_to_author_name ? `${comment.reply_to_author_name} ` : ""}#{comment.reply_to_sequence}
-                </a>
-              ) : null}
             </div>
             <span className="text-xs text-ink/45">{formatter.format(new Date(comment.created_at))}</span>
           </div>
+          {comment.reply_to_comment_id && comment.reply_to_content && comment.reply_to_sequence ? (
+            <a
+              href={`#comment-${comment.reply_to_comment_id}`}
+              className="group mt-3 block rounded-r-md border-l-2 border-moss/45 bg-mist/45 py-2 pl-3 pr-3 transition-colors hover:border-moss hover:bg-mist/75"
+              aria-label={`查看被回复的评论：${comment.reply_to_author_name ?? "未知用户"} #${comment.reply_to_sequence}`}
+            >
+              <span className="mb-1 flex items-center gap-1 text-xs font-medium text-ink/50 group-hover:text-moss">
+                <MessageSquareReply size={12} aria-hidden="true" />
+                回复 {comment.reply_to_author_name ?? "Unknown"} #{comment.reply_to_sequence}
+              </span>
+              <span className="block whitespace-pre-wrap break-words text-sm leading-6 text-ink/65">{comment.reply_to_content}</span>
+            </a>
+          ) : comment.reply_to_comment_id ? (
+            <div className="mt-3 rounded-r-md border-l-2 border-ink/15 bg-mist/30 py-2 pl-3 pr-3 text-sm text-ink/45">引用的回复已删除</div>
+          ) : null}
           <div
             role="button"
             tabIndex={0}
@@ -56,7 +67,7 @@ export function CommentList({
                 onReply(comment);
               }
             }}
-            className="mt-3 block w-full cursor-pointer text-left"
+            className={`${comment.reply_to_comment_id ? "mt-2" : "mt-3"} block w-full cursor-pointer text-left`}
           >
             <ReferenceText
               content={comment.content}
