@@ -12,15 +12,8 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 import type { CommentView, PostDetail } from "@/lib/types";
-
-const formatter = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit"
-});
 
 export function PostDetailPanel({
   postId,
@@ -35,6 +28,14 @@ export function PostDetailPanel({
   onChanged?: () => void;
   withOrigin?: boolean;
 }) {
+  const { t, locale } = useLanguage();
+  const formatter = new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
   const [detail, setDetail] = useState<PostDetail | null>(null);
   const [replyingTo, setReplyingTo] = useState<CommentView | null>(null);
   const [replyOpen, setReplyOpen] = useState(initialReplyOpen);
@@ -54,11 +55,11 @@ export function PostDetailPanel({
     try {
       setDetail(await getPostDetail(postId));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "加载失败，请重试。");
+      setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
     } finally {
       setLoading(false);
     }
-  }, [postId]);
+  }, [postId, t]);
 
   useEffect(() => {
     setReplyingTo(null);
@@ -96,7 +97,7 @@ export function PostDetailPanel({
   const replyPreview = replyingTo ? (
     <article className="rounded-md border border-ink/10 bg-paper p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{replyingTo.author_name}</span>
+        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t(replyingTo.author_name)}</span>
         <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{replyingTo.sequence}</span>
       </div>
       <ReferenceText
@@ -109,7 +110,7 @@ export function PostDetailPanel({
   ) : detail ? (
     <article className="rounded-md border border-ink/10 bg-paper p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">洞主</span>
+        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t("洞主")}</span>
         <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{detail.post.public_no}</span>
       </div>
       <ReferenceText
@@ -124,13 +125,13 @@ export function PostDetailPanel({
   if (!postId) {
     return (
       <div className="rounded-md border border-dashed border-ink/20 bg-panel/90 p-8 text-center text-sm text-ink/55">
-        选择一条树洞
+        {t("选择一条树洞")}
       </div>
     );
   }
 
   if (loading) {
-    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">加载中...</div>;
+    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">{t("加载中...")}</div>;
   }
 
   if (error) {
@@ -138,7 +139,7 @@ export function PostDetailPanel({
   }
 
   if (!detail) {
-    return <EmptyState title="没有找到这个树洞" />;
+    return <EmptyState title={t("没有找到这个树洞")} />;
   }
 
   const sortedComments = [...detail.comments].sort((a, b) =>
@@ -150,17 +151,17 @@ export function PostDetailPanel({
       <article className="rounded-md border border-ink/10 bg-panel/90 p-5 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">洞主</span>
+            <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t("洞主")}</span>
             <h1 className="text-lg font-semibold text-moss">#{detail.post.public_no}</h1>
             {detail.post.status === "folded" ? (
-              <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">已折叠</span>
+              <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>
             ) : null}
           </div>
           <div className="flex items-center gap-2 text-xs text-ink/45">
             <Clock size={14} aria-hidden="true" />
             {formatter.format(new Date(detail.post.created_at))}
             {onClose ? (
-              <button type="button" onClick={onClose} className="rounded-md p-1 hover:bg-mist hover:text-ink" title="关闭">
+              <button type="button" onClick={onClose} className="rounded-md p-1 hover:bg-mist hover:text-ink" title={t("关闭")}>
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
@@ -195,7 +196,7 @@ export function PostDetailPanel({
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink/55 hover:bg-mist hover:text-ink"
             >
               <MessageSquareReply size={14} aria-hidden="true" />
-              回复
+              {t("回复")}
             </button>
             <FavoriteButton
               postId={detail.post.id}
@@ -203,7 +204,7 @@ export function PostDetailPanel({
               initialFavorited={detail.post.is_favorited}
               onChanged={refreshAll}
             />
-            {detail.post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">已关注</span> : null}
+            {detail.post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">{t("已关注")}</span> : null}
           </div>
           <div className="flex items-start gap-2">
             <DeleteButton
@@ -219,7 +220,7 @@ export function PostDetailPanel({
 
       {replyOpen && replyPreview ? (
         <ComposerDrawer
-          title="写回复"
+          title={t("写回复")}
           preview={replyPreview}
           onClose={() => {
             setReplyOpen(false);
@@ -242,17 +243,17 @@ export function PostDetailPanel({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-ink">回复 {detail.comments.length}</h2>
+          <h2 className="text-base font-semibold text-ink">{t("回复 {count}", { count: detail.comments.length })}</h2>
           <button
             type="button"
             onClick={() => setReplySort((value) => (value === "asc" ? "desc" : "asc"))}
             className="inline-flex items-center gap-1 rounded-md border border-ink/15 px-2 py-1 text-xs font-semibold text-ink/75 hover:bg-mist hover:text-ink"
           >
             {replySort === "asc" ? <ArrowDownAZ size={14} aria-hidden="true" /> : <ArrowUpAZ size={14} aria-hidden="true" />}
-            {replySort === "asc" ? "顺序" : "逆序"}
+            {replySort === "asc" ? t("顺序") : t("逆序")}
           </button>
         </div>
-        {detail.comments.length === 0 ? <EmptyState title="还没有回复" /> : null}
+        {detail.comments.length === 0 ? <EmptyState title={t("还没有回复")} /> : null}
         <CommentList
           comments={sortedComments}
           currentPublicNo={detail.post.public_no}

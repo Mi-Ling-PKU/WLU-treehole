@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 
 export function AuthGate({ children }: {
@@ -8,21 +9,22 @@ export function AuthGate({ children }: {
   requireAuth?: boolean;
 }) {
   const { user, loading } = useAuthUser();
+  const { t } = useLanguage();
 
   if (loading) {
-    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">加载中...</div>;
+    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">{t("加载中...")}</div>;
   }
 
   if (!user) {
     return (
       <main className="mx-auto max-w-md px-4 py-4 sm:px-6">
         <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
-          <h1 className="text-xl font-semibold text-ink">登录后继续</h1>
+          <h1 className="text-xl font-semibold text-ink">{t("登录后继续")}</h1>
           <Link
             href="/login"
             className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90"
           >
-            登录 / 注册
+            {t("登录 / 注册")}
           </Link>
         </section>
       </main>

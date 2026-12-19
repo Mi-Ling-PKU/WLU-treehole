@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Tag } from "lucide-react";
 import { createPost } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 
 const postTags = ["课程", "科研", "就业", "二手市场", "失物招领"];
 
@@ -15,6 +16,7 @@ export function PostComposer({
   surface?: "card" | "plain";
   draftKey?: string;
 }) {
+  const { t } = useLanguage();
   const [content, setContent] = useState("");
   const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(draftKey ?? null);
   const [status, setStatus] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function PostComposer({
     event.preventDefault();
 
     if (!content.trim()) {
-      setStatus("写点内容再发布。");
+      setStatus(t("写点内容再发布。"));
       return;
     }
 
@@ -60,10 +62,10 @@ export function PostComposer({
         window.localStorage.removeItem(draftKey);
       }
       setContent("");
-      setStatus("已发布。");
+      setStatus(t("已发布。"));
       onCreated();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "发布失败，请重试。");
+      setStatus(error instanceof Error ? error.message : t("发布失败，请重试。"));
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +102,7 @@ export function PostComposer({
       className={surface === "card" ? "rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft" : "space-y-3"}
     >
       <div className="flex flex-wrap items-center justify-start gap-2">
-        <label htmlFor="post-tag" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink/65" title="标签">
+        <label htmlFor="post-tag" className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink/65" title={t("标签")}>
           <Tag size={15} aria-hidden="true" />
         </label>
         <select
@@ -115,11 +117,11 @@ export function PostComposer({
           className="focus-ring rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm"
         >
           <option value="" disabled>
-            添加标签
+            {t("添加标签")}
           </option>
           {postTags.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
+            <option key={tag} value={t(tag)}>
+              {t(tag)}
             </option>
           ))}
         </select>
@@ -127,11 +129,11 @@ export function PostComposer({
       <textarea
         ref={textareaRef}
         id="post-content"
-        aria-label="树洞内容"
+        aria-label={t("树洞内容")}
         value={content}
         onChange={(event) => setContent(event.target.value)}
         rows={10}
-        placeholder="写点什么..."
+        placeholder={t("写点什么...")}
         className="focus-ring mt-3 w-full rounded-md border border-ink/15 bg-paper px-3 py-3 text-sm leading-6"
       />
       <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
@@ -141,7 +143,7 @@ export function PostComposer({
           className="inline-flex items-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90 disabled:opacity-50"
         >
           <Send size={16} aria-hidden="true" />
-          发布
+          {t("发布")}
         </button>
       </div>
       {status ? <p className="mt-3 text-sm text-ink/60">{status}</p> : null}

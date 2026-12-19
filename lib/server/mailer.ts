@@ -5,6 +5,9 @@ type VerificationMail = {
   to: string;
   code: string;
   expiresInMinutes: number;
+  language?: "zh" | "en";
+  subject?: string;
+  text?: string;
 };
 
 const outbox: VerificationMail[] = [];
@@ -25,11 +28,32 @@ function deliveryMode() {
   return process.env.NODE_ENV === "production" ? "smtp" : "console";
 }
 
-export async function sendVerificationMail({ to, code, expiresInMinutes }: VerificationMail) {
+export async function sendVerificationMail({ to, code, expiresInMinutes, language = "zh" }: VerificationMail) {
   const mode = deliveryMode();
+  const english = language === "en";
+  const subject = english ? "W-da treehole (W大树洞) verification code" : "W大树洞邮箱验证码";
+  const text = english
+    ? [
+        "Hello,",
+        "",
+        `Your verification code for W-da treehole (W大树洞) is: ${code}`,
+        `This code expires in ${expiresInMinutes} minutes and can only be used once.`,
+        "If you did not request this, you can safely ignore this email.",
+        "",
+        "This message was sent automatically. Please do not reply."
+      ].join("\n")
+    : [
+        "你好，",
+        "",
+        `你正在注册 W大树洞 账号，本次邮箱验证码是：${code}`,
+        `验证码 ${expiresInMinutes} 分钟内有效，只能使用一次。`,
+        "如果不是你本人操作，请忽略这封邮件。",
+        "",
+        "此邮件由系统自动发送，请勿直接回复。"
+      ].join("\n");
 
   if (mode === "console") {
-    outbox.push({ to, code, expiresInMinutes });
+    outbox.push({ to, code, expiresInMinutes, language, subject, text });
     // Development/preview fallback. Production deployments should use SMTP.
     console.info(`[treehole] email verification code for ${to}: ${code} (valid for ${expiresInMinutes} minutes)`);
     return;
@@ -58,18 +82,10 @@ export async function sendVerificationMail({ to, code, expiresInMinutes }: Verif
     await transporter.sendMail({
       from,
       to,
-      subject: "树洞邮箱验证码",
-      text: [
-        "你好，",
-        "",
-        `你正在注册树洞账号，本次邮箱验证码是：${code}`,
-        `验证码 ${expiresInMinutes} 分钟内有效，只能使用一次。`,
-        "如果不是你本人操作，请忽略这封邮件。",
-        "",
-        "此邮件由系统自动发送，请勿直接回复。"
-      ].join("\n")
+      subject,
+      text
     });
-    outbox.push({ to, code, expiresInMinutes });
+    outbox.push({ to, code, expiresInMinutes, language, subject, text });
   } catch (error) {
     if (error instanceof Error && error.name === "AppError") {
       throw error;

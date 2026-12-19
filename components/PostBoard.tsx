@@ -9,6 +9,7 @@ import { PostComposer } from "@/components/PostComposer";
 import { PostDetailPanel } from "@/components/PostDetailPanel";
 import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 import type { PostSummary } from "@/lib/types";
 
 export function PostBoard({
@@ -28,6 +29,7 @@ export function PostBoard({
   onComposerOpenChange?: (open: boolean) => void;
   layout?: "split" | "centered";
 }) {
+  const { t } = useLanguage();
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -55,11 +57,11 @@ export function PostBoard({
         return layout === "split" ? nextPosts[0]?.id ?? null : null;
       });
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "加载失败，请重试。");
+      setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
     } finally {
       setLoading(false);
     }
-  }, [activeQuery, layout, mode, searchScope]);
+  }, [activeQuery, layout, mode, searchScope, t]);
 
   useEffect(() => {
     loadPosts();
@@ -94,7 +96,7 @@ export function PostBoard({
           className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink"
         >
           <ArrowLeft size={16} aria-hidden="true" />
-          返回广场
+          {t("返回广场")}
         </button>
         <PostDetailPanel
           postId={selectedId}
@@ -120,7 +122,7 @@ export function PostBoard({
         ) : null}
 
         {showComposer && composerOpen ? (
-          <ComposerDrawer title="写新树洞" onClose={() => setComposerOpen(false)}>
+          <ComposerDrawer title={t("写新树洞")} onClose={() => setComposerOpen(false)}>
             <PostComposer onCreated={handleCreated} surface="plain" draftKey="treehole:draft:new-post" />
           </ComposerDrawer>
         ) : null}
@@ -131,8 +133,8 @@ export function PostBoard({
               type="button"
               onClick={() => setComposerOpen(true)}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
-              aria-label="发布树洞"
-              title="发布树洞"
+              aria-label={t("发布树洞")}
+              title={t("发布树洞")}
             >
               <Plus size={22} aria-hidden="true" />
             </button>
@@ -140,14 +142,14 @@ export function PostBoard({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索内容或#ID"
+            placeholder={t("搜索内容或#ID")}
             className="focus-ring min-w-0 flex-1 rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm"
           />
           <button
             type="submit"
             className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
-            aria-label="搜索"
-            title="搜索"
+            aria-label={t("搜索")}
+            title={t("搜索")}
           >
             <Search size={16} aria-hidden="true" />
           </button>
@@ -156,8 +158,8 @@ export function PostBoard({
               type="button"
               onClick={() => setSearchSettingsOpen((value) => !value)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ink/10 bg-panel text-ink/70 hover:bg-mist hover:text-ink"
-              aria-label="搜索设置"
-              title="搜索设置"
+              aria-label={t("搜索设置")}
+              title={t("搜索设置")}
             >
               <Settings2 size={16} aria-hidden="true" />
             </button>
@@ -171,7 +173,7 @@ export function PostBoard({
                   }}
                   className={`block w-full rounded-md px-3 py-2 text-left ${searchScope === "posts" ? "bg-mist text-ink" : "text-ink/65 hover:bg-mist hover:text-ink"}`}
                 >
-                  搜索树洞
+                  {t("搜索树洞")}
                 </button>
                 <button
                   type="button"
@@ -181,7 +183,7 @@ export function PostBoard({
                   }}
                   className={`block w-full rounded-md px-3 py-2 text-left ${searchScope === "all" ? "bg-mist text-ink" : "text-ink/65 hover:bg-mist hover:text-ink"}`}
                 >
-                  搜索树洞和回复
+                  {t("搜索树洞和回复")}
                 </button>
               </div>
             ) : null}
@@ -191,22 +193,22 @@ export function PostBoard({
             onClick={loadPosts}
             disabled={loading}
             className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ink/10 bg-panel text-ink/70 hover:bg-mist hover:text-ink disabled:opacity-50"
-            aria-label="刷新"
-            title="刷新"
+            aria-label={t("刷新")}
+            title={t("刷新")}
           >
             <RotateCcw size={16} aria-hidden="true" />
           </button>
         </form>
         {activeQuery ? (
           <button type="button" onClick={clearSearch} className="rounded-md px-2 py-1 text-xs font-medium text-ink/65 hover:bg-mist hover:text-ink">
-            清除搜索：{activeQuery}
+            {t("清除搜索：{query}", { query: activeQuery })}
           </button>
         ) : null}
 
-        {loading ? <p className="text-sm text-ink/60">加载中...</p> : null}
+        {loading ? <p className="text-sm text-ink/60">{t("加载中...")}</p> : null}
         {error ? <p className="rounded-md bg-clay/10 p-3 text-sm text-clay">{error}</p> : null}
         {!loading && !error && posts.length === 0 ? (
-          <EmptyState title={mode === "favorites" ? "还没有关注" : "还没有内容"} />
+          <EmptyState title={mode === "favorites" ? t("还没有关注") : t("还没有内容")} />
         ) : null}
 
         <div className="space-y-4">

@@ -16,7 +16,7 @@ import {
   resendVerificationCode,
   verifyEmailCode
 } from "@/lib/server/auth";
-import { closeDbForTests } from "@/lib/server/db";
+import { closeDbForTests, getDb } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
 import {
   createCommentForUser,
@@ -121,6 +121,20 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.ok(replaced);
     assert.throws(() => verifyEmailCode({ email, code: original.code, clientKey: "test-verify" }), (error) => expectCode(error, "INVALID_VERIFICATION_CODE"));
     const verified = verifyEmailCode({ email, code: replaced.code, clientKey: "test-verify" });
+    assert.equal(verified.user.email, email);
+  });
+
+  await t.test("registration language is stored and localizes the verification email", async () => {
+    const email = "frank@westlake.edu.cn";
+    await registerAccount({ email, password: "correct horse battery", language: "en", clientKey: "test-register" });
+    const englishMail = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    assert.equal(englishMail?.language, "en");
+    assert.match(englishMail?.subject ?? "", /verification code/);
+    assert.match(englishMail?.text ?? "", /Hello,/);
+    assert.match(englishMail?.text ?? "", /W-da treehole \(W大树洞\)/);
+    const saved = getDb().prepare("SELECT language FROM users WHERE email = ?").get(email) as { language: string };
+    assert.equal(saved.language, "en");
+    const verified = verifyEmailCode({ email, code: englishMail!.code, clientKey: "test-verify" });
     assert.equal(verified.user.email, email);
   });
 

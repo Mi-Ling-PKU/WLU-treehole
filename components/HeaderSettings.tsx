@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ImageIcon, LogOut, Moon, Plus, RotateCcw, Settings, Sun, UserRound } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 
 type Theme = "dark" | "light";
@@ -30,10 +31,12 @@ const backgroundOptions: Array<{ id: BackgroundPresetId; label: string; light: s
 export function HeaderSettings() {
   const [open, setOpen] = useState(false);
   const { user } = useAuthUser();
+  const { lang, setLanguage, t } = useLanguage();
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState<Accent>("blue");
   const [customColor, setCustomColor] = useState("#8aa9ff");
   const [solidBackground, setSolidBackground] = useState<SolidBackground | null>(null);
+  const [backgroundDim, setBackgroundDim] = useState(0);
   const [hasCustomBackground, setHasCustomBackground] = useState(false);
   const [backgroundStatus, setBackgroundStatus] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -45,10 +48,13 @@ export function HeaderSettings() {
     const savedImage = window.localStorage.getItem("backgroundImage");
     const savedPreset = window.localStorage.getItem("backgroundPreset");
     const savedSolidColor = window.localStorage.getItem("backgroundSolid");
+    const savedDim = Number(window.localStorage.getItem("backgroundDim") ?? "0");
+    const normalizedDim = Number.isFinite(savedDim) ? Math.min(100, Math.max(0, Math.round(savedDim))) : 0;
     let savedSolid: SolidBackground | null = null;
 
     applyTheme(savedTheme);
     applyAccent(savedAccent, savedCustomColor);
+    applyBackgroundDim(normalizedDim);
 
     if (savedPreset === "custom" && isHexColor(savedSolidColor)) {
       savedSolid = { preset: "custom", color: savedSolidColor.toLowerCase() };
@@ -69,6 +75,7 @@ export function HeaderSettings() {
     setAccent(savedAccent);
     setCustomColor(savedCustomColor);
     setSolidBackground(savedSolid);
+    setBackgroundDim(normalizedDim);
     setHasCustomBackground(Boolean(savedImage || savedSolid));
   }, []);
 
@@ -152,20 +159,33 @@ export function HeaderSettings() {
     setBackgroundStatus(null);
   }
 
+  function chooseBackgroundDim(nextDim: number) {
+    const value = Math.min(100, Math.max(0, Math.round(nextDim)));
+    setBackgroundDim(value);
+    applyBackgroundDim(value);
+    const hasOtherBackground = Boolean(window.localStorage.getItem("backgroundImage")) || solidBackground !== null;
+    setHasCustomBackground(value > 0 || hasOtherBackground);
+    if (value === 0) {
+      window.localStorage.removeItem("backgroundDim");
+    } else {
+      window.localStorage.setItem("backgroundDim", String(value));
+    }
+  }
+
   function chooseBackground(file: File | undefined) {
     if (!file) {
       return;
     }
 
     if (!file.type.startsWith("image/")) {
-      setBackgroundStatus("请选择图片文件。");
+      setBackgroundStatus(t("请选择图片文件。"));
       return;
     }
 
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== "string") {
-        setBackgroundStatus("暂时无法读取这张图片。");
+        setBackgroundStatus(t("暂时无法读取这张图片。"));
         return;
       }
 
@@ -176,12 +196,12 @@ export function HeaderSettings() {
         applyBackground(reader.result);
         setSolidBackground(null);
         setHasCustomBackground(true);
-        setBackgroundStatus("背景已更新。");
+        setBackgroundStatus(t("背景已更新。"));
       } catch {
-        setBackgroundStatus("图片太大，无法保存在浏览器中。");
+        setBackgroundStatus(t("图片太大，无法保存在浏览器中。"));
       }
     };
-    reader.onerror = () => setBackgroundStatus("暂时无法读取这张图片。");
+    reader.onerror = () => setBackgroundStatus(t("暂时无法读取这张图片。"));
     reader.readAsDataURL(file);
   }
 
@@ -189,10 +209,13 @@ export function HeaderSettings() {
     window.localStorage.removeItem("backgroundImage");
     window.localStorage.removeItem("backgroundPreset");
     window.localStorage.removeItem("backgroundSolid");
+    window.localStorage.removeItem("backgroundDim");
     document.documentElement.style.removeProperty("--background-image");
+    document.documentElement.style.removeProperty("--background-dim");
     setSolidBackground(null);
+    setBackgroundDim(0);
     setHasCustomBackground(false);
-    setBackgroundStatus("已恢复默认。");
+    setBackgroundStatus(t("已恢复默认。"));
   }
 
   const customBackgroundColor =
@@ -208,12 +231,12 @@ export function HeaderSettings() {
             ? "bg-moss font-semibold text-onmoss"
             : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
         }`}
-        aria-label="设置"
-        title="设置"
+        aria-label={t("设置")}
+        title={t("设置")}
         aria-expanded={open}
       >
         <Settings size={15} aria-hidden="true" />
-        设置
+        {t("设置")}
       </button>
 
       {open ? (
@@ -221,7 +244,7 @@ export function HeaderSettings() {
           <section className="border-b border-ink/10 pb-3 dark:border-white/10">
             <div className="flex min-w-0 items-center gap-2 text-ink/70">
               <UserRound size={16} aria-hidden="true" />
-              <span className="truncate">{user?.email ?? "未登录"}</span>
+              <span className="truncate">{user?.email ?? t("未登录")}</span>
             </div>
             {user ? (
               <button
@@ -230,13 +253,36 @@ export function HeaderSettings() {
                 className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-ink/10 px-3 py-2 font-medium text-ink/70 hover:bg-mist hover:text-ink"
               >
                 <LogOut size={15} aria-hidden="true" />
-                退出
+                {t("退出")}
               </button>
             ) : null}
           </section>
 
           <section className="pt-3">
-            <div className="text-xs font-semibold uppercase tracking-wide text-ink/45">主题</div>
+            <div className="flex items-center justify-between gap-2 text-xs text-ink/55">
+              <span>{t("语言/Language")}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setLanguage("zh")}
+                  className={lang === "zh" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
+                  aria-pressed={lang === "zh"}
+                >
+                  中文
+                </button>
+                <span className="text-ink/20">/</span>
+                <button
+                  type="button"
+                  onClick={() => setLanguage("en")}
+                  className={lang === "en" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
+                  aria-pressed={lang === "en"}
+                >
+                  English
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("主题")}</div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -246,7 +292,7 @@ export function HeaderSettings() {
                 }`}
               >
                 <Sun size={15} aria-hidden="true" />
-                白天
+                {t("白天")}
               </button>
               <button
                 type="button"
@@ -256,11 +302,11 @@ export function HeaderSettings() {
                 }`}
               >
                 <Moon size={15} aria-hidden="true" />
-                黑夜
+                {t("黑夜")}
               </button>
             </div>
 
-            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">颜色</div>
+            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("颜色")}</div>
             <div className="mt-2 grid grid-cols-6 gap-2">
               {accentOptions.map((option) => {
                 const color = theme === "dark" ? option.dark : option.light;
@@ -270,8 +316,8 @@ export function HeaderSettings() {
                     type="button"
                     onClick={() => chooseAccent(option.value)}
                     className="group flex flex-col items-center gap-1 rounded-md p-1 hover:bg-mist"
-                    title={option.label}
-                    aria-label={option.label}
+                    title={t(option.label)}
+                    aria-label={t(option.label)}
                   >
                     <span className="grid h-7 w-7 place-items-center rounded-full" style={{ backgroundColor: color }}>
                       {accent === option.value ? (
@@ -281,7 +327,7 @@ export function HeaderSettings() {
                   </button>
                 );
               })}
-              <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title="自定义颜色">
+              <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title={t("自定义颜色")}>
                 <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/15" style={{ backgroundColor: customColor }}>
                   {accent === "custom" ? (
                     <Check size={15} color={`rgb(${readableOnColor(customColor)})`} aria-hidden="true" />
@@ -294,12 +340,12 @@ export function HeaderSettings() {
                   value={customColor}
                   onChange={(event) => chooseCustomColor(event.target.value)}
                   className="sr-only"
-                  aria-label="自定义颜色"
+                  aria-label={t("自定义颜色")}
                 />
               </label>
             </div>
 
-            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">背景</div>
+            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("背景")}</div>
             <div className="mt-2 grid grid-cols-6 gap-2">
               {backgroundOptions.map((option) => {
                 const color = theme === "dark" ? option.dark : option.light;
@@ -310,8 +356,8 @@ export function HeaderSettings() {
                     type="button"
                     onClick={() => chooseSolidBackground(option.id)}
                     className="group flex flex-col items-center gap-1 rounded-md p-1 hover:bg-mist"
-                    title={`${option.label}纯色`}
-                    aria-label={`${option.label}纯色背景`}
+                    title={t("{color}纯色", { color: t(option.label) })}
+                    aria-label={t("{color}纯色背景", { color: t(option.label) })}
                   >
                     <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/15" style={{ backgroundColor: color }}>
                       {active ? <Check size={15} color={theme === "dark" ? "#f8fafc" : "#1f2937"} aria-hidden="true" /> : null}
@@ -319,7 +365,7 @@ export function HeaderSettings() {
                   </button>
                 );
               })}
-              <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title="自定义纯色">
+              <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title={t("自定义纯色")}>
                 <span
                   className="grid h-7 w-7 place-items-center rounded-full border border-ink/15"
                   style={{ backgroundColor: customBackgroundColor }}
@@ -335,14 +381,28 @@ export function HeaderSettings() {
                   value={customBackgroundColor}
                   onChange={(event) => chooseCustomBackground(event.target.value)}
                   className="sr-only"
-                  aria-label="自定义纯色背景"
+                  aria-label={t("自定义纯色背景")}
                 />
               </label>
             </div>
+            <label className="mt-3 flex items-center gap-2 text-xs text-ink/60">
+              <span className="shrink-0">{t("背景暗度")}</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={backgroundDim}
+                onChange={(event) => chooseBackgroundDim(Number(event.target.value))}
+                className="h-1 min-w-0 flex-1 cursor-pointer accent-moss"
+                aria-label={t("背景暗度")}
+              />
+              <span className="w-8 shrink-0 text-right tabular-nums text-ink/50">{backgroundDim}%</span>
+            </label>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-ink/10 px-3 py-2 font-medium text-ink/70 hover:bg-mist hover:text-ink">
                 <ImageIcon size={15} aria-hidden="true" />
-                选择图片
+                {t("选择图片")}
                 <input
                   type="file"
                   accept="image/*"
@@ -360,7 +420,7 @@ export function HeaderSettings() {
                 className="inline-flex items-center gap-2 rounded-md border border-ink/10 px-3 py-2 font-medium text-ink/70 hover:bg-mist hover:text-ink disabled:opacity-45"
               >
                 <RotateCcw size={15} aria-hidden="true" />
-                恢复默认
+                {t("恢复默认")}
               </button>
             </div>
             {backgroundStatus ? <p className="mt-2 text-xs text-ink/55">{backgroundStatus}</p> : null}
@@ -404,6 +464,10 @@ function applyBackground(background: string) {
 
 function applySolidBackground(color: string) {
   document.documentElement.style.setProperty("--background-image", `linear-gradient(${color}, ${color})`);
+}
+
+function applyBackgroundDim(value: number) {
+  document.documentElement.style.setProperty("--background-dim", String(value / 100));
 }
 
 function hexToRgb(hex: string) {

@@ -2,10 +2,12 @@
 
 import { LogOut, UserRound } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 
 export function HeaderUser() {
   const { user } = useAuthUser();
+  const { t } = useLanguage();
 
   if (!user) {
     return null;
@@ -21,7 +23,7 @@ export function HeaderUser() {
         className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ink/10 px-2 py-1.5 font-medium hover:bg-mist hover:text-ink dark:border-white/15 dark:hover:bg-white/10 dark:hover:text-white"
       >
         <LogOut size={15} aria-hidden="true" />
-        退出
+        {t("退出")}
       </button>
     </div>
   );

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  language TEXT NOT NULL DEFAULT 'zh',
   email_verified_at TEXT,
   created_at TEXT NOT NULL,
   deleted_at TEXT
@@ -159,6 +160,10 @@ export function getDb(): DatabaseSync {
   db.exec("PRAGMA foreign_keys = ON");
   db.exec("PRAGMA busy_timeout = 5000");
   db.exec(SCHEMA);
+  const userColumns = db.prepare("PRAGMA table_info(users)").all() as Array<{ name: string }>;
+  if (!userColumns.some((column) => column.name === "language")) {
+    db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'zh'");
+  }
   holder.__treeholeDb = db;
   return db;
 }

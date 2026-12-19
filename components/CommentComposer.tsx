@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { createComment } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 import type { CommentView } from "@/lib/types";
 
 export function CommentComposer({
@@ -20,6 +21,7 @@ export function CommentComposer({
   surface?: "card" | "plain";
   draftKey?: string;
 }) {
+  const { t } = useLanguage();
   const [content, setContent] = useState("");
   const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(draftKey ?? null);
   const [status, setStatus] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function CommentComposer({
     event.preventDefault();
 
     if (!content.trim()) {
-      setStatus("写点内容再回复。");
+      setStatus(t("写点内容再回复。"));
       return;
     }
 
@@ -65,10 +67,10 @@ export function CommentComposer({
       }
       setContent("");
       onCancelReply();
-      setStatus("已回复。");
+      setStatus(t("已回复。"));
       onCreated();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "回复失败，请重试。");
+      setStatus(error instanceof Error ? error.message : t("回复失败，请重试。"));
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +83,7 @@ export function CommentComposer({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label htmlFor="comment-content" className="text-sm font-semibold text-ink">
-          写回复
+          {t("写回复")}
         </label>
         {replyingTo ? (
           <button
@@ -89,7 +91,7 @@ export function CommentComposer({
             onClick={onCancelReply}
             className="inline-flex items-center gap-1 rounded-md bg-mist px-2 py-1 text-xs font-medium text-ink/65 hover:text-ink"
           >
-            回复 {replyingTo.author_name} #{replyingTo.sequence}
+            {t("回复 {author} #{sequence}", { author: t(replyingTo.author_name), sequence: replyingTo.sequence })}
             <X size={13} aria-hidden="true" />
           </button>
         ) : null}
@@ -99,7 +101,7 @@ export function CommentComposer({
         value={content}
         onChange={(event) => setContent(event.target.value)}
         rows={4}
-        placeholder={replyingTo ? `回复 ${replyingTo.author_name} #${replyingTo.sequence}` : "回应这个树洞"}
+        placeholder={replyingTo ? t("回复 {author} #{sequence}", { author: t(replyingTo.author_name), sequence: replyingTo.sequence }) : t("回应这个树洞")}
         className="focus-ring mt-3 w-full rounded-md border border-ink/15 bg-paper px-3 py-3 text-sm leading-6"
       />
       <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
@@ -109,7 +111,7 @@ export function CommentComposer({
           className="inline-flex items-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90 disabled:opacity-50"
         >
           <Send size={16} aria-hidden="true" />
-          回复
+          {t("回复")}
         </button>
       </div>
       {status ? <p className="mt-3 text-sm text-ink/60">{status}</p> : null}

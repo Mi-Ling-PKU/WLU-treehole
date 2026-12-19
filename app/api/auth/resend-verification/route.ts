@@ -11,6 +11,7 @@ export async function POST(request: NextRequest) {
     const body = await readJson(request);
     const result = await resendVerificationCode({
       email: body.email,
+      language: body.language,
       clientKey: getClientKey(request)
     });
     return NextResponse.json(result);

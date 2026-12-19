@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 import type { PostReference } from "@/lib/types";
 
 export function PostReferences({
@@ -15,6 +16,7 @@ export function PostReferences({
   withOrigin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useLanguage();
 
   if (!references?.length) {
     return null;
@@ -33,7 +35,7 @@ export function PostReferences({
         className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-ink/50 transition-colors hover:text-moss"
       >
         {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
-        {open ? "收起引用内容" : "显示引用内容"}
+        {open ? t("收起引用内容") : t("显示引用内容")}
       </button>
       {open ? (
         <div className="mt-2 space-y-2">

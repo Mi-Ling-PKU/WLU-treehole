@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 export function ComposerDrawer({
   title,
@@ -13,6 +14,8 @@ export function ComposerDrawer({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div className="fixed inset-0 z-50 bg-ink/10" onMouseDown={onClose}>
       <aside
@@ -21,7 +24,7 @@ export function ComposerDrawer({
       >
         <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
           <h2 className="text-base font-semibold text-ink">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-md p-2 text-ink/55 hover:bg-mist hover:text-ink" aria-label="关闭">
+          <button type="button" onClick={onClose} className="rounded-md p-2 text-ink/55 hover:bg-mist hover:text-ink" aria-label={t("关闭")}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>

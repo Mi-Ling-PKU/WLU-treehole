@@ -1,3 +1,5 @@
+import { getStoredLanguage, translateApiError } from "@/lib/i18n-core";
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -24,11 +26,15 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
       cache: "no-store"
     });
   } catch {
-    throw new ApiError("网络连接失败，请检查网络后再试。", 0, "NETWORK_ERROR");
+    throw new ApiError(translateApiError("NETWORK_ERROR", undefined, getStoredLanguage()), 0, "NETWORK_ERROR");
   }
   const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
   if (!response.ok) {
-    throw new ApiError(payload?.message || "暂时无法完成操作，请稍后再试。", response.status, payload?.error || "REQUEST_FAILED");
+    throw new ApiError(
+      translateApiError(payload?.error, payload?.message, getStoredLanguage()),
+      response.status,
+      payload?.error || "REQUEST_FAILED"
+    );
   }
   return payload as T;
 }

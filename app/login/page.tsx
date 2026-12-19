@@ -7,11 +7,13 @@ import { ArrowLeft, LogIn, MailCheck, UserPlus } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
 import { setAuthUser } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n";
 
 type Mode = "login" | "signup";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { lang, setLanguage, t } = useLanguage();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,9 +43,9 @@ export default function LoginPage() {
         router.push("/");
         router.refresh();
       } else if (verificationEmail === null) {
-        await postJson("/api/auth/register", { email, password });
+        await postJson("/api/auth/register", { email, password, language: lang });
         setVerificationEmail(email.trim().toLowerCase());
-        setStatus("验证码已发送，10 分钟内有效。");
+        setStatus(t("验证码已发送，10 分钟内有效。"));
       } else {
         const result = await postJson<{ user: AuthUser }>("/api/auth/verify-email", {
           email: verificationEmail,
@@ -54,7 +56,7 @@ export default function LoginPage() {
         router.refresh();
       }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "暂时无法完成操作，请稍后再试。");
+      setStatus(error instanceof Error ? error.message : t("暂时无法完成操作，请稍后再试。"));
     } finally {
       setSubmitting(false);
     }
@@ -67,10 +69,10 @@ export default function LoginPage() {
     setSubmitting(true);
     setStatus(null);
     try {
-      await postJson("/api/auth/resend-verification", { email: verificationEmail });
-      setStatus("如果该邮箱等待验证，新的验证码已发送。");
+      await postJson("/api/auth/resend-verification", { email: verificationEmail, language: lang });
+      setStatus(t("如果该邮箱等待验证，新的验证码已发送。"));
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "暂时无法发送验证码，请稍后再试。");
+      setStatus(error instanceof Error ? error.message : t("暂时无法发送验证码，请稍后再试。"));
     } finally {
       setSubmitting(false);
     }
@@ -82,18 +84,23 @@ export default function LoginPage() {
     setStatus(null);
   }
 
+  function changeLanguage(nextLanguage: "zh" | "en") {
+    setLanguage(nextLanguage);
+    setStatus(null);
+  }
+
   return (
     <main className="mx-auto max-w-md px-4 py-4 sm:px-6">
       <Link href="/" className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
         <ArrowLeft size={16} aria-hidden="true" />
-        返回广场
+        {t("返回广场")}
       </Link>
 
       <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-ink">{verifying ? "验证邮箱" : mode === "login" ? "登录" : "注册"}</h1>
+          <h1 className="text-xl font-semibold text-ink">{verifying ? t("验证邮箱") : mode === "login" ? t("登录") : t("注册")}</h1>
           <p className="mt-1 text-sm text-ink/55">
-            {verifying ? `验证码已发送至 ${verificationEmail}` : "仅限 @westlake.edu.cn 邮箱，邮箱不会公开。"}
+            {verifying ? t("验证码已发送至 {email}", { email: verificationEmail ?? "" }) : t("仅限 @westlake.edu.cn 邮箱，邮箱不会公开。")}
           </p>
         </div>
 
@@ -104,14 +111,14 @@ export default function LoginPage() {
               onClick={() => switchMode("login")}
               className={`rounded-md px-3 py-2 text-sm font-semibold ${mode === "login" ? "bg-panel text-ink shadow-sm" : "text-ink/60 hover:bg-panel/60"}`}
             >
-              登录
+              {t("登录")}
             </button>
             <button
               type="button"
               onClick={() => switchMode("signup")}
               className={`rounded-md px-3 py-2 text-sm font-semibold ${mode === "signup" ? "bg-panel text-ink shadow-sm" : "text-ink/60 hover:bg-panel/60"}`}
             >
-              注册
+              {t("注册")}
             </button>
           </div>
         )}
@@ -121,7 +128,7 @@ export default function LoginPage() {
             <>
               <div>
                 <label htmlFor="code" className="text-sm font-medium text-ink">
-                  验证码
+                  {t("验证码")}
                 </label>
                 <input
                   id="code"
@@ -133,7 +140,7 @@ export default function LoginPage() {
                   maxLength={6}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="6 位数字"
+                  placeholder={t("6 位数字")}
                   className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 tracking-[0.35em]"
                 />
               </div>
@@ -143,14 +150,14 @@ export default function LoginPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90 disabled:opacity-50"
               >
                 <MailCheck size={16} aria-hidden="true" />
-                {submitting ? "验证中..." : "验证"}
+                {submitting ? t("验证中...") : t("验证")}
               </button>
               <div className="flex items-center justify-between gap-3 text-sm">
                 <button type="button" onClick={resendCode} disabled={submitting} className="font-medium text-moss hover:underline disabled:opacity-50">
-                  重新发送
+                  {t("重新发送")}
                 </button>
                 <button type="button" onClick={changeVerificationEmail} disabled={submitting} className="text-ink/60 hover:text-ink hover:underline disabled:opacity-50">
-                  更换邮箱
+                  {t("更换邮箱")}
                 </button>
               </div>
             </>
@@ -158,7 +165,7 @@ export default function LoginPage() {
             <>
               <div>
                 <label htmlFor="email" className="text-sm font-medium text-ink">
-                  邮箱
+                  {t("邮箱")}
                 </label>
                 <input
                   id="email"
@@ -173,7 +180,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <label htmlFor="password" className="text-sm font-medium text-ink">
-                  密码
+                  {t("密码")}
                 </label>
                 <input
                   id="password"
@@ -184,7 +191,7 @@ export default function LoginPage() {
                   maxLength={128}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder={mode === "signup" ? "至少 8 位" : undefined}
+                  placeholder={mode === "signup" ? t("至少 8 位") : undefined}
                   className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2"
                 />
               </div>
@@ -194,13 +201,36 @@ export default function LoginPage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90 disabled:opacity-50"
               >
                 {mode === "login" ? <LogIn size={16} aria-hidden="true" /> : <UserPlus size={16} aria-hidden="true" />}
-                {submitting ? "提交中..." : mode === "login" ? "登录" : "注册"}
+                {submitting ? t("提交中...") : mode === "login" ? t("登录") : t("注册")}
               </button>
             </>
           )}
         </form>
 
         {status ? <p className="mt-4 rounded-md bg-mist p-3 text-sm text-ink/65" role="status">{status}</p> : null}
+
+        <div className="mt-5 flex items-center justify-between border-t border-ink/10 pt-4 text-xs text-ink/55">
+          <span>{t("语言/Language")}</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => changeLanguage("zh")}
+              className={lang === "zh" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
+              aria-pressed={lang === "zh"}
+            >
+              中文
+            </button>
+            <span className="text-ink/20">/</span>
+            <button
+              type="button"
+              onClick={() => changeLanguage("en")}
+              className={lang === "en" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
+              aria-pressed={lang === "en"}
+            >
+              English
+            </button>
+          </div>
+        </div>
       </section>
     </main>
   );

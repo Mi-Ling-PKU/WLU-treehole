@@ -7,9 +7,11 @@ import { Bell, LayoutGrid, Shield, Star } from "lucide-react";
 import { HeaderSettings } from "@/components/HeaderSettings";
 import { hasUnreadMessages, isCurrentUserAdmin } from "@/lib/data";
 import { subscribeAuth } from "@/lib/auth-client";
+import { useLanguage } from "@/lib/i18n";
 
 export function HeaderNav() {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const [showAdmin, setShowAdmin] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
 
@@ -57,23 +59,23 @@ export function HeaderNav() {
     <nav className="flex w-full items-center justify-center gap-1 text-sm font-medium sm:gap-2">
       <Link className={linkClass(pathname === "/" || pathname.startsWith("/post/"))} href="/">
         <LayoutGrid size={15} aria-hidden="true" />
-        广场
+        {t("广场")}
       </Link>
       <Link className={iconLinkClass(pathname === "/favorites")} href="/favorites">
         <Star size={15} aria-hidden="true" />
-        关注
+        {t("关注")}
       </Link>
       <Link className={iconLinkClass(pathname === "/messages")} href="/messages">
         <Bell size={15} aria-hidden="true" />
-        消息
+        {t("消息")}
         {hasUnread ? (
-          <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-moss ring-2 ring-paper" aria-label="有新消息" />
+          <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-moss ring-2 ring-paper" aria-label={t("有新消息")} />
         ) : null}
       </Link>
       {showAdmin ? (
         <Link className={iconLinkClass(pathname === "/admin")} href="/admin">
           <Shield size={15} aria-hidden="true" />
-          审核
+          {t("审核")}
         </Link>
       ) : null}
       <HeaderSettings />

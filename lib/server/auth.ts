@@ -32,6 +32,7 @@ type UserRow = {
   id: string;
   email: string;
   password_hash: string;
+  language: string;
   email_verified_at: string | null;
   created_at: string;
   deleted_at: string | null;
@@ -138,6 +139,10 @@ function maybeGrantAdmin(userId: string, email: string) {
   }
 }
 
+function normalizeLanguage(value: unknown, fallback: "zh" | "en" = "zh"): "zh" | "en" {
+  return value === "en" ? "en" : value === "zh" ? "zh" : fallback;
+}
+
 function createSession(userId: string) {
   const token = crypto.randomBytes(32).toString("base64url");
   const now = nowIso();
@@ -185,9 +190,10 @@ function issueVerificationCode(userId: string, email: string) {
   return { code, expiresAt };
 }
 
-export async function registerAccount(input: { email: unknown; password: unknown; clientKey?: string }) {
+export async function registerAccount(input: { email: unknown; password: unknown; language?: unknown; clientKey?: string }) {
   const email = normalizeAndValidateEmail(input.email);
   const password = validatePassword(input.password);
+  const language = normalizeLanguage(input.language);
   const clientKey = input.clientKey || "local";
   consumeRateLimit(`register:ip:${clientKey}`, 20, 15 * 60 * 1000);
   consumeRateLimit(`register:email:${email}`, 5, 15 * 60 * 1000);
@@ -201,11 +207,11 @@ export async function registerAccount(input: { email: unknown; password: unknown
   let userId: string;
   if (existing) {
     userId = existing.id;
-    db.prepare("UPDATE users SET password_hash = ?, deleted_at = NULL WHERE id = ?").run(passwordHash, userId);
+    db.prepare("UPDATE users SET password_hash = ?, language = ?, deleted_at = NULL WHERE id = ?").run(passwordHash, language, userId);
   } else {
     userId = crypto.randomUUID();
     try {
-      db.prepare("INSERT INTO users(id, email, password_hash, created_at) VALUES(?, ?, ?, ?)").run(userId, email, passwordHash, nowIso());
+      db.prepare("INSERT INTO users(id, email, password_hash, language, created_at) VALUES(?, ?, ?, ?, ?)").run(userId, email, passwordHash, language, nowIso());
     } catch (error) {
       if (isUniqueConstraintError(error)) {
         throw Errors.emailTaken();
@@ -217,11 +223,11 @@ export async function registerAccount(input: { email: unknown; password: unknown
   consumeRateLimit(`send-code:user:${userId}`, 3, 15 * 60 * 1000);
   consumeRateLimit(`send-code:cooldown:${userId}`, 1, 45 * 1000);
   const { code } = issueVerificationCode(userId, email);
-  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES });
+  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES, language });
   return { ok: true, needsVerification: true };
 }
 
-export async function resendVerificationCode(input: { email: unknown; clientKey?: string }) {
+export async function resendVerificationCode(input: { email: unknown; language?: unknown; clientKey?: string }) {
   const email = normalizeAndValidateEmail(input.email);
   const clientKey = input.clientKey || "local";
   consumeRateLimit(`resend:ip:${clientKey}`, 20, 15 * 60 * 1000);
@@ -232,10 +238,14 @@ export async function resendVerificationCode(input: { email: unknown; clientKey?
     // Do not reveal whether an account exists or is already verified.
     return { ok: true };
   }
+  const language = normalizeLanguage(input.language, normalizeLanguage(user.language));
+  if (language !== user.language) {
+    db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, user.id);
+  }
   consumeRateLimit(`send-code:user:${user.id}`, 3, 15 * 60 * 1000);
   consumeRateLimit(`send-code:cooldown:${user.id}`, 1, 45 * 1000);
   const { code } = issueVerificationCode(user.id, email);
-  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES });
+  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES, language });
   return { ok: true };
 }
 

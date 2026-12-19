@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     const result = await registerAccount({
       email: body.email,
       password: body.password,
+      language: body.language,
       clientKey: getClientKey(request)
     });
     return NextResponse.json(result, { status: 202 });

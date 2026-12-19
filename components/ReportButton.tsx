@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { Flag } from "lucide-react";
 import { createReport } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 import type { ReportTargetType } from "@/lib/types";
 
 export function ReportButton({ targetType, targetId }: { targetType: ReportTargetType; targetId: string }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -13,7 +15,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
 
   async function submit() {
     if (!reason.trim()) {
-      setMessage("请填写原因。");
+      setMessage(t("请填写原因。"));
       return;
     }
 
@@ -23,9 +25,9 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
       await createReport(targetType, targetId, reason.trim());
       setReason("");
       setOpen(false);
-      setMessage("已收到举报。");
+      setMessage(t("已收到举报。"));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "提交失败，请重试。");
+      setMessage(error instanceof Error ? error.message : t("提交失败，请重试。"));
     } finally {
       setBusy(false);
     }
@@ -39,7 +41,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-ink/55 hover:bg-mist hover:text-ink"
       >
         <Flag size={14} aria-hidden="true" />
-        举报
+        {t("举报")}
       </button>
       {open ? (
         <div className="rounded-md border border-ink/10 bg-panel p-3">
@@ -47,15 +49,15 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             rows={3}
-            placeholder="举报原因"
+            placeholder={t("举报原因")}
             className="focus-ring w-full rounded-md border border-ink/15 bg-paper px-3 py-2 text-sm"
           />
           <div className="mt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-sm text-ink/60 hover:bg-mist">
-              取消
+              {t("取消")}
             </button>
             <button type="button" disabled={busy} onClick={submit} className="rounded-md bg-clay px-3 py-2 text-sm font-semibold text-onclay disabled:opacity-50">
-              提交
+              {t("提交")}
             </button>
           </div>
         </div>

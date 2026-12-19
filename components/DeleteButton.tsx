@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteOwnContent } from "@/lib/data";
+import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 import type { ReportTargetType } from "@/lib/types";
 
@@ -18,6 +19,7 @@ export function DeleteButton({
   onDeleted?: () => void;
 }) {
   const { user } = useAuthUser();
+  const { t } = useLanguage();
   const currentUserId = user?.id ?? null;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +42,7 @@ export function DeleteButton({
       setConfirming(false);
       onDeleted?.();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "删除失败，请重试。");
+      setMessage(error instanceof Error ? error.message : t("删除失败，请重试。"));
     } finally {
       setBusy(false);
     }
@@ -56,10 +58,10 @@ export function DeleteButton({
         className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium ${
           confirming ? "bg-clay/10 text-clay" : "text-ink/55 hover:bg-mist hover:text-ink"
         } disabled:opacity-50`}
-        title={confirming ? "再次点击确认删除" : "删除"}
+        title={confirming ? t("再次点击确认删除") : t("删除")}
       >
         <Trash2 size={14} aria-hidden="true" />
-        {confirming ? "确认删除" : "删除"}
+        {confirming ? t("确认删除") : t("删除")}
       </button>
       {message ? <p className="text-xs text-clay">{message}</p> : null}
     </div>

@@ -6,14 +6,8 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
+import { useLanguage } from "@/lib/i18n";
 import type { PostSummary } from "@/lib/types";
-
-const formatter = new Intl.DateTimeFormat("zh-CN", {
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit"
-});
 
 export function PostCard({
   post,
@@ -30,6 +24,9 @@ export function PostCard({
   onFavoriteChanged?: () => void;
   onDeleted?: () => void;
 }) {
+  const { t, locale } = useLanguage();
+  const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
   return (
     <article className={`rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}>
       <div
@@ -68,10 +65,10 @@ export function PostCard({
             className="inline-flex items-center gap-1 rounded-md bg-mist px-2 py-1 text-xs font-medium text-ink/65 hover:text-ink"
           >
             <MessageSquare size={14} aria-hidden="true" />
-            {post.reply_count} 条回复
+            {t(post.reply_count === 1 ? "1 条回复" : "{count} 条回复", { count: post.reply_count })}
           </button>
           {post.status === "folded" ? (
-            <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">已折叠</span>
+            <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>
           ) : null}
           <div className="flex items-center gap-2">
             <FavoriteButton
@@ -80,7 +77,7 @@ export function PostCard({
               initialFavorited={post.is_favorited}
               onChanged={onFavoriteChanged}
             />
-            {post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">已关注</span> : null}
+            {post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">{t("已关注")}</span> : null}
           </div>
         </div>
         <div className="flex items-start gap-2">
