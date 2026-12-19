@@ -106,7 +106,7 @@ textarea {
 
 .reply-tone {
   background-color: rgb(var(--color-panel));
-  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.32), rgb(var(--reply-tone-bg) / 0.32));
+  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.28), rgb(var(--reply-tone-bg) / 0.28));
 }
 
 .dark .reply-tone {

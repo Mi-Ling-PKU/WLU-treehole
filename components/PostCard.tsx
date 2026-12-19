@@ -217,7 +217,7 @@ export function PostCard({
                     ? "z-10 border-moss/70 ring-2 ring-moss/25"
                     : "border-ink/10 hover:z-10 hover:border-ink/25"
                 } ${
-                  replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel/90 dark:bg-panel"
+                  replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel"
                 } ${index > 0 ? "-ml-2" : ""}`}
               >
                 <span className="flex items-center gap-1.5">
