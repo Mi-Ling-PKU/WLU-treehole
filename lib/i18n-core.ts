@@ -110,7 +110,6 @@ const en: Record<string, string> = {
   "没有找到这个树洞": "Post not found",
   "回复": "Reply",
   "写回复": "Write a reply",
-  "回复 {count}": "Replies {count}",
   "顺序": "Oldest first",
   "逆序": "Newest first",
   "还没有回复": "No replies yet",

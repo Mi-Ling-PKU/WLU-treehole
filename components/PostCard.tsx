@@ -96,10 +96,11 @@ export function PostCard({
           <button
             type="button"
             onClick={onReplySelect ?? onSelect}
+            aria-label={t(post.reply_count === 1 ? "1 条回复" : "{count} 条回复", { count: post.reply_count })}
             className="inline-flex items-center gap-1 rounded-md bg-mist px-2 py-1 text-xs font-medium text-ink/65 hover:text-ink"
           >
             <MessageSquare size={14} aria-hidden="true" />
-            {t(post.reply_count === 1 ? "1 条回复" : "{count} 条回复", { count: post.reply_count })}
+            {post.reply_count}
           </button>
           {post.status === "folded" ? (
             <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>

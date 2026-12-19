@@ -368,7 +368,10 @@ export function PostDetailPanel({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-ink">{t("回复 {count}", { count: detail.comments.length })}</h2>
+          <h2 className="flex items-center gap-1.5 text-base font-semibold text-ink">
+            <MessageSquareReply size={16} aria-hidden="true" />
+            {detail.comments.length}
+          </h2>
           <button
             type="button"
             onClick={() => setReplySort((value) => (value === "asc" ? "desc" : "asc"))}
