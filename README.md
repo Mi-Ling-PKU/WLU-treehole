@@ -190,4 +190,5 @@ Free Treehole is inspired by PKU Treehole culture. The implementation also ackno
 
 ## Contributors
 
+- **Codex** — AI coding agent: initial implementation and self-hosted backend work before DeepSeek Harness joined the project.
 - **DeepSeek Harness** — AI coding agent: implementation, self-hosted backend migration, frontend refinement, automated tests, and deployment.
