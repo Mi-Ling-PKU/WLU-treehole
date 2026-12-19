@@ -4,14 +4,28 @@ import { useState } from "react";
 import { Flag } from "lucide-react";
 import { createReport } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
+import { useAuthUser } from "@/lib/use-auth";
 import type { ReportTargetType } from "@/lib/types";
 
-export function ReportButton({ targetType, targetId }: { targetType: ReportTargetType; targetId: string }) {
+export function ReportButton({
+  targetType,
+  targetId,
+  authorId
+}: {
+  targetType: ReportTargetType;
+  targetId: string;
+  authorId?: string;
+}) {
   const { t } = useLanguage();
+  const { user } = useAuthUser();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  if (authorId && user?.id === authorId) {
+    return null;
+  }
 
   async function submit() {
     if (!reason.trim()) {

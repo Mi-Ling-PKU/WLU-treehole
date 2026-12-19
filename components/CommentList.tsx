@@ -46,7 +46,7 @@ export function CommentList({
                 <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>
               ) : null}
             </div>
-            <span className="text-xs text-ink/45">{formatter.format(new Date(comment.created_at))}</span>
+            <span className="text-xs text-ink/55">{formatter.format(new Date(comment.created_at))}</span>
           </div>
           {comment.reply_to_comment_id && comment.reply_to_content && comment.reply_to_sequence ? (
             <a
@@ -67,7 +67,7 @@ export function CommentList({
               <span className="block whitespace-pre-wrap break-words text-sm leading-6 text-ink/65">{comment.reply_to_content}</span>
             </a>
           ) : comment.reply_to_comment_id ? (
-            <div className="mt-3 rounded-r-md border-l-2 border-ink/15 bg-mist/30 py-2 pl-3 pr-3 text-sm text-ink/45">{t("引用的回复已删除")}</div>
+            <div className="mt-3 rounded-r-md border-l-2 border-ink/15 bg-mist/30 py-2 pr-3 pl-3 text-sm text-ink/55">{t("引用的回复已删除")}</div>
           ) : null}
           <PostReferences references={comment.references} currentPublicNo={currentPublicNo} withOrigin={withOrigin} />
           <div
@@ -101,7 +101,7 @@ export function CommentList({
             </button>
             <div className="flex items-start gap-2">
               <DeleteButton targetType="comment" targetId={comment.id} authorId={comment.author_id} onDeleted={onDeleted} />
-              <ReportButton targetType="comment" targetId={comment.id} />
+              <ReportButton targetType="comment" targetId={comment.id} authorId={comment.author_id} />
             </div>
           </div>
         </article>

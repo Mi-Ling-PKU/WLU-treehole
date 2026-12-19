@@ -131,7 +131,7 @@ export function PostBoard({
           />
           <button
             type="submit"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ink/10 bg-panel text-ink/65 hover:bg-mist hover:text-ink"
             aria-label={t("搜索")}
             title={t("搜索")}
           >

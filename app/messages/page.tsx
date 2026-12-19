@@ -132,7 +132,7 @@ export default function MessagesPage() {
                   <h2 className="text-sm font-semibold text-ink">{localized.title}</h2>
                   {!message.read_at ? <span className="rounded-md bg-moss/10 px-2 py-1 text-xs font-medium text-moss">{t("未读")}</span> : null}
                 </div>
-                <span className="text-xs text-ink/45">{formatter.format(new Date(message.created_at))}</span>
+                <span className="text-xs text-ink/55">{formatter.format(new Date(message.created_at))}</span>
               </div>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink/70">{localized.content}</p>
               <div className="mt-3 flex flex-wrap gap-2 border-t border-ink/10 pt-3">

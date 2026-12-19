@@ -43,7 +43,7 @@ export function PostCard({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm font-semibold text-moss">#{post.public_no}</span>
-          <span className="inline-flex items-center gap-1 text-xs text-ink/45">
+          <span className="inline-flex items-center gap-1 text-xs text-ink/55">
             <Clock size={14} aria-hidden="true" />
             {formatter.format(new Date(post.created_at))}
           </span>
@@ -77,12 +77,12 @@ export function PostCard({
               initialFavorited={post.is_favorited}
               onChanged={onFavoriteChanged}
             />
-            {post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">{t("已关注")}</span> : null}
+            {post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
         </div>
         <div className="flex items-start gap-2">
           <DeleteButton targetType="post" targetId={post.id} authorId={post.author_id} onDeleted={onDeleted} />
-          <ReportButton targetType="post" targetId={post.id} />
+          <ReportButton targetType="post" targetId={post.id} authorId={post.author_id} />
         </div>
       </div>
     </article>

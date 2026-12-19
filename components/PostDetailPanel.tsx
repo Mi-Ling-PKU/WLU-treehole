@@ -157,7 +157,7 @@ export function PostDetailPanel({
               <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>
             ) : null}
           </div>
-          <div className="flex items-center gap-2 text-xs text-ink/45">
+          <div className="flex items-center gap-2 text-xs text-ink/55">
             <Clock size={14} aria-hidden="true" />
             {formatter.format(new Date(detail.post.created_at))}
             {onClose ? (
@@ -204,7 +204,7 @@ export function PostDetailPanel({
               initialFavorited={detail.post.is_favorited}
               onChanged={refreshAll}
             />
-            {detail.post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">{t("已关注")}</span> : null}
+            {detail.post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
           <div className="flex items-start gap-2">
             <DeleteButton
@@ -213,7 +213,7 @@ export function PostDetailPanel({
               authorId={detail.post.author_id}
               onDeleted={handlePostDeleted}
             />
-            <ReportButton targetType="post" targetId={detail.post.id} />
+            <ReportButton targetType="post" targetId={detail.post.id} authorId={detail.post.author_id} />
           </div>
         </div>
       </article>

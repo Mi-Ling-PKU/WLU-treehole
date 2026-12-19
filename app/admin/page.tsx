@@ -120,7 +120,7 @@ export default function AdminPage() {
                     <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-semibold text-clay">
                       {report.status === "open" ? t("待处理") : report.status === "reviewed" ? t("已处理") : t("已忽略")}
                     </span>
-                    <span className="text-xs text-ink/45">{formatter.format(new Date(report.created_at))}</span>
+                    <span className="text-xs text-ink/55">{formatter.format(new Date(report.created_at))}</span>
                   </div>
                 </div>
 
