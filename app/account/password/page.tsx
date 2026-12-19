@@ -113,7 +113,7 @@ export default function ResetPasswordPage() {
         {sent ? (
           <form onSubmit={resetPassword} className="mt-5 space-y-4">
             <div>
-              <label htmlFor="account-reset-code" className="text-sm font-medium text-ink">
+              <label htmlFor="account-reset-code" className="mb-2.5 block text-base font-semibold text-ink">
                 {t("验证码")}
               </label>
               <CodeInput id="account-reset-code" value={code} onChange={setCode} label={t("验证码")} />

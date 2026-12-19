@@ -228,7 +228,7 @@ export default function LoginPage() {
               {forgotSent ? (
                 <>
                   <div>
-                    <label htmlFor="reset-code" className="text-sm font-medium text-ink">
+                    <label htmlFor="reset-code" className="mb-2.5 block text-base font-semibold text-ink">
                       {t("验证码")}
                     </label>
                     <CodeInput id="reset-code" value={code} onChange={setCode} label={t("验证码")} />

@@ -60,7 +60,7 @@ export function EmailReverificationGate({ user }: { user: AuthUser }) {
         {sent ? (
           <form onSubmit={confirm} className="mt-5 space-y-4">
             <div>
-              <label htmlFor="reverify-code" className="text-sm font-medium text-ink">
+              <label htmlFor="reverify-code" className="mb-2.5 block text-base font-semibold text-ink">
                 {t("验证码")}
               </label>
               <CodeInput id="reverify-code" value={code} onChange={setCode} label={t("验证码")} />
