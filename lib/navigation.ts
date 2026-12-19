@@ -31,6 +31,7 @@ const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
 const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
 const ANCHOR_PREFIX = "treehole:anchor:";
+const BOARD_MODES = ["all", "favorites"] as const;
 
 function storage() {
   if (typeof window === "undefined") {
@@ -195,6 +196,45 @@ export function rememberReturnOrigin(
 export function readReturnOrigin(userId: string, pathname: string): ReturnOrigin | null {
   const origin = readJson<ReturnOrigin>(`${ORIGIN_PREFIX}${scope(userId)}:${pathname}`);
   return origin && origin.href ? origin : null;
+}
+
+export function syncBoardSnapshotPost(userId: string, post: PostSummary) {
+  for (const mode of BOARD_MODES) {
+    const snapshot = readBoardSnapshot(userId, mode);
+    if (!snapshot) {
+      continue;
+    }
+    const exists = snapshot.posts.some((item) => item.id === post.id);
+    let posts = exists ? snapshot.posts.map((item) => (item.id === post.id ? post : item)) : snapshot.posts;
+    if (mode === "favorites" && snapshot.activeQuery === "") {
+      if (post.is_favorited && !exists) {
+        posts = [post, ...posts];
+      } else if (!post.is_favorited) {
+        posts = posts.filter((item) => item.id !== post.id);
+      }
+    }
+    saveBoardSnapshot(userId, mode, {
+      query: snapshot.query,
+      activeQuery: snapshot.activeQuery,
+      searchScope: snapshot.searchScope,
+      posts
+    });
+  }
+}
+
+export function removeBoardSnapshotPost(userId: string, postId: string) {
+  for (const mode of BOARD_MODES) {
+    const snapshot = readBoardSnapshot(userId, mode);
+    if (!snapshot || !snapshot.posts.some((item) => item.id === postId)) {
+      continue;
+    }
+    saveBoardSnapshot(userId, mode, {
+      query: snapshot.query,
+      activeQuery: snapshot.activeQuery,
+      searchScope: snapshot.searchScope,
+      posts: snapshot.posts.filter((item) => item.id !== postId)
+    });
+  }
 }
 
 export function rememberReferenceReturn(

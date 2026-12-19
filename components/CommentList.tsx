@@ -45,7 +45,7 @@ export function CommentList({
             }
             onReply(comment);
           }}
-          className={`scroll-mt-20 cursor-pointer rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
+          className={`scroll-mt-14 cursor-pointer rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
             replyAuthorSurface(postId, comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
           }`}
         >

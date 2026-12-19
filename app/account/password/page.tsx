@@ -94,7 +94,10 @@ export default function ResetPasswordPage() {
       <main className="mx-auto max-w-md px-4 py-8 sm:px-6">
         <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
           <h1 className="text-xl font-semibold text-ink">{t("登录后继续")}</h1>
-          <Link href="/login" className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90">
+          <Link
+            href="/login?next=%2Faccount%2Fpassword"
+            className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90"
+          >
             {t("登录")}
           </Link>
           <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />

@@ -18,6 +18,7 @@ export default function PostDetailPage() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const openReply = searchParams.get("reply") === "1";
+  const commentId = searchParams.get("comment");
   const [origin, setOrigin] = useState<ReturnOrigin | null>(null);
   const [previousTarget, setPreviousTarget] = useState<ReturnType<typeof previousHistoryTarget>>(null);
 
@@ -51,6 +52,7 @@ export default function PostDetailPage() {
         <PostDetailPanel
           postId={params.id}
           initialReplyOpen={openReply}
+          initialCommentId={commentId}
           onPostDeleted={() => {
             if (previousTarget) {
               router.back();

@@ -15,6 +15,22 @@ import { getUserNotice } from "@/lib/user-notice";
 
 type Mode = "login" | "signup" | "forgot";
 
+function nextPath() {
+  const value = new URLSearchParams(window.location.search).get("next");
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname.startsWith("/login") || url.pathname.startsWith("/api/")) {
+      return "/";
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/";
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { lang, t } = useLanguage();
@@ -60,7 +76,7 @@ export default function LoginPage() {
       if (mode === "login") {
         const result = await postJson<{ user: AuthUser }>("/api/auth/login", { email, password });
         setAuthUser(result.user);
-        router.push("/");
+        router.replace(nextPath());
         router.refresh();
       } else if (mode === "forgot") {
         if (!forgotSent) {
@@ -83,7 +99,7 @@ export default function LoginPage() {
           language: lang
         });
         setAuthUser(result.user);
-        router.push("/");
+        router.replace(nextPath());
         router.refresh();
       }
     } catch (error) {

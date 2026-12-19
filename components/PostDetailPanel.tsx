@@ -14,17 +14,25 @@ import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
 import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
-import { historyEntryKey, readReturnAnchor, scrollToAnchor } from "@/lib/navigation";
+import {
+  historyEntryKey,
+  readReturnAnchor,
+  removeBoardSnapshotPost,
+  scrollToAnchor,
+  syncBoardSnapshotPost
+} from "@/lib/navigation";
 import type { CommentView, PostDetail } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
 
 export function PostDetailPanel({
   postId,
   initialReplyOpen = false,
+  initialCommentId = null,
   onPostDeleted
 }: {
   postId: string;
   initialReplyOpen?: boolean;
+  initialCommentId?: string | null;
   onPostDeleted?: () => void;
 }) {
   const { t, locale } = useLanguage();
@@ -52,7 +60,11 @@ export function PostDetailPanel({
     setError(null);
 
     try {
-      setDetail(await getPostDetail(postId));
+      const nextDetail = await getPostDetail(postId);
+      setDetail(nextDetail);
+      if (nextDetail && user) {
+        syncBoardSnapshotPost(user.id, nextDetail.post);
+      }
     } catch (loadError) {
       if (!silent) {
         setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
@@ -62,7 +74,7 @@ export function PostDetailPanel({
         setLoading(false);
       }
     }
-  }, [postId, t]);
+  }, [postId, t, user]);
 
   useEffect(() => {
     setReplyingTo(null);
@@ -81,10 +93,18 @@ export function PostDetailPanel({
     }
     restoredAnchorEntryRef.current = entryKey;
     const anchor = readReturnAnchor(user.id);
-    if (!anchor || !scrollToAnchor(anchor)) {
-      window.scrollTo(0, 0);
+    if (anchor && scrollToAnchor(anchor)) {
+      return;
     }
-  }, [detail, postId, user]);
+    if (initialCommentId) {
+      const comment = document.getElementById(`comment-${initialCommentId}`);
+      if (comment) {
+        comment.scrollIntoView({ block: "start" });
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, [detail, initialCommentId, user]);
 
   async function refreshAll() {
     await loadDetail({ silent: true });
@@ -169,18 +189,30 @@ export function PostDetailPanel({
     setReplyingTo(null);
     if (nextDetail) {
       setDetail(nextDetail);
+      if (user) {
+        syncBoardSnapshotPost(user.id, nextDetail.post);
+      }
     } else {
       await loadDetail({ silent: true });
     }
   }
 
   function updateFavorite(favorited: boolean, count: number) {
+    const nextPost = detail
+      ? { ...detail.post, is_favorited: favorited, favorite_count: count }
+      : null;
     setDetail((current) =>
       current ? { ...current, post: { ...current.post, is_favorited: favorited, favorite_count: count } } : current
     );
+    if (nextPost && user) {
+      syncBoardSnapshotPost(user.id, nextPost);
+    }
   }
 
   async function handlePostDeleted() {
+    if (user) {
+      removeBoardSnapshotPost(user.id, postId);
+    }
     onPostDeleted?.();
   }
 
