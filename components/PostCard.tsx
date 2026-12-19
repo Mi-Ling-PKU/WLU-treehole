@@ -125,7 +125,7 @@ export function PostCard({
         <div className="mt-2 w-full">
           <div
             ref={stripRef}
-            className={`reply-strip -mx-4 flex flex-nowrap overflow-x-auto px-4 pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
+            className={`reply-strip -mx-2.5 flex flex-nowrap overflow-x-auto px-2.5 pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
           >
             {post.reply_previews.map((reply, index) => (
               <button
