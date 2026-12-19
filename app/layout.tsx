@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ReturnScrollRestorer } from "@/components/ReturnScrollRestorer";
 import { DEFAULT_BACKGROUND_DIM } from "@/lib/appearance";
 import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
         <LanguageProvider>
           <div className="min-h-screen">
+            <ReturnScrollRestorer />
             <SiteHeader />
             {children}
           </div>
