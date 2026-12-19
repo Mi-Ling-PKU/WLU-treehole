@@ -238,7 +238,7 @@ export function PostBoard({
     >
       <section className="space-y-4">
         {pullDistance > 0 || pullRefreshing ? (
-          <div className="flex justify-center py-1 text-xs text-ink/55" role="status">
+          <div className="flex justify-center py-1 text-xs text-overlay/70" role="status">
             {pullRefreshing ? t("刷新中...") : pullDistance >= 60 ? t("松开刷新") : t("下拉刷新")}
           </div>
         ) : null}
@@ -316,12 +316,12 @@ export function PostBoard({
           </div>
         </form>
         {activeQuery ? (
-          <button type="button" onClick={clearSearch} className="rounded-md px-2 py-1 text-xs font-medium text-ink/65 hover:bg-mist hover:text-ink">
+          <button type="button" onClick={clearSearch} className="rounded-md px-2 py-1 text-xs font-medium text-overlay/70 hover:bg-overlay/10 hover:text-overlay">
             {t("清除搜索：{query}", { query: activeQuery })}
           </button>
         ) : null}
 
-        {loading ? <p className="text-sm text-ink/60">{t("加载中...")}</p> : null}
+        {loading ? <p className="text-sm text-overlay/70">{t("加载中...")}</p> : null}
         {error ? <p className="rounded-md bg-clay/10 p-3 text-sm text-clay">{error}</p> : null}
         {!loading && !error && posts.length === 0 ? (
           <EmptyState title={mode === "favorites" ? t("还没有关注") : t("还没有内容")} />

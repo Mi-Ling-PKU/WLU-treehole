@@ -17,7 +17,8 @@ const config: Config = {
         onclay: "rgb(var(--color-on-clay) / <alpha-value>)",
         paper: "rgb(var(--color-paper) / <alpha-value>)",
         mist: "rgb(var(--color-mist) / <alpha-value>)",
-        panel: "rgb(var(--color-panel) / <alpha-value>)"
+        panel: "rgb(var(--color-panel) / <alpha-value>)",
+        overlay: "rgb(var(--color-overlay-ink) / <alpha-value>)"
       },
       boxShadow: {
         soft: "var(--shadow-soft)"

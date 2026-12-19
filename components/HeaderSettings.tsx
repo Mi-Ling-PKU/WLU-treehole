@@ -212,6 +212,7 @@ export function HeaderSettings() {
     window.localStorage.removeItem("backgroundDim");
     document.documentElement.style.removeProperty("--background-image");
     document.documentElement.style.removeProperty("--background-dim");
+    document.documentElement.removeAttribute("data-surface");
     setSolidBackground(null);
     setBackgroundDim(DEFAULT_BACKGROUND_DIM);
     setHasCustomBackground(false);
@@ -469,10 +470,12 @@ function applyAccent(accent: Accent, customColor: string) {
 
 function applyBackground(background: string) {
   document.documentElement.style.setProperty("--background-image", `url("${background}") center / cover fixed`);
+  document.documentElement.dataset.surface = "image";
 }
 
 function applySolidBackground(color: string) {
   document.documentElement.style.setProperty("--background-image", `linear-gradient(${color}, ${color})`);
+  document.documentElement.dataset.surface = "solid";
 }
 
 function applyBackgroundDim(value: number) {

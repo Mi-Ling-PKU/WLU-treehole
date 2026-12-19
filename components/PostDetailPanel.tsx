@@ -411,14 +411,14 @@ export function PostDetailPanel({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-1.5 text-base font-semibold text-ink">
+          <h2 className="flex items-center gap-1.5 text-base font-semibold text-overlay">
             <MessageSquare size={16} aria-hidden="true" />
             {t(detail.comments.length === 1 ? "1 条回复" : "{count} 条回复", { count: detail.comments.length })}
           </h2>
           <button
             type="button"
             onClick={() => setReplySort((value) => (value === "asc" ? "desc" : "asc"))}
-            className="inline-flex items-center gap-1 rounded-md border border-ink/15 px-2 py-1 text-xs font-semibold text-ink/75 hover:bg-mist hover:text-ink"
+            className="inline-flex items-center gap-1 rounded-md border border-overlay/30 px-2 py-1 text-xs font-semibold text-overlay/80 hover:bg-overlay/10 hover:text-overlay"
           >
             {replySort === "asc" ? <ArrowDownAZ size={14} aria-hidden="true" /> : <ArrowUpAZ size={14} aria-hidden="true" />}
             {replySort === "asc" ? t("顺序") : t("逆序")}

@@ -34,7 +34,7 @@ export default function PostDetailPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink"
+            className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-overlay/75 hover:bg-overlay/10 hover:text-overlay"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             {t(previousTarget.labelKey, previousTarget.labelParams ?? {})}
@@ -43,7 +43,7 @@ export default function PostDetailPage() {
           <Link
             href={origin?.href ?? "/"}
             scroll={false}
-            className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink"
+            className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-overlay/75 hover:bg-overlay/10 hover:text-overlay"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             {origin ? t(origin.labelKey, origin.labelParams ?? {}) : t("返回广场")}

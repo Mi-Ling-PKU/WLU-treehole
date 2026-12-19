@@ -27,8 +27,12 @@ const appearanceBootstrap = `try{
   }
   if(s&&/^#[0-9a-f]{6}$/i.test(s)){
     r.style.setProperty('--background-image','linear-gradient('+s+', '+s+')');
+    r.dataset.surface='solid';
   }else if(b&&b.indexOf('data:image/')===0){
     r.style.setProperty('--background-image','url("'+b+'") center / cover fixed');
+    r.dataset.surface='image';
+  }else{
+    r.removeAttribute('data-surface');
   }
   var n=d===null?${DEFAULT_BACKGROUND_DIM}:parseInt(d,10);
   if(!isFinite(n))n=${DEFAULT_BACKGROUND_DIM};
