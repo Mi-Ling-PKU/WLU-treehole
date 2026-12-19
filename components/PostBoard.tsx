@@ -22,6 +22,7 @@ import {
 import type { PostSummary } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
 import { getCachedAuthUser } from "@/lib/auth-client";
+import { rotateReplyToneEpoch, rotateReplyTonesOnReload } from "@/lib/reply-colors";
 
 export function PostBoard({
   mode,
@@ -92,6 +93,7 @@ export function PostBoard({
   }, [scrollTarget]);
 
   useEffect(() => {
+    rotateReplyTonesOnReload();
     const key = `${userId}:${mode}`;
     if (!userId || initializedKeyRef.current === key) {
       return;
@@ -138,6 +140,7 @@ export function PostBoard({
 
   useEffect(() => {
     const refresh = () => {
+      rotateReplyToneEpoch();
       void fetchPosts(activeQuery, searchScope);
     };
     window.addEventListener("treehole:refresh-board", refresh);
@@ -179,6 +182,7 @@ export function PostBoard({
     setPullDistance(0);
     if (shouldRefresh) {
       setPullRefreshing(true);
+      rotateReplyToneEpoch();
       void fetchPosts(activeQuery, searchScope).finally(() => setPullRefreshing(false));
     }
   }

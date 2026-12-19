@@ -23,6 +23,12 @@ test("the same participant can get a different tone in another post", () => {
   assert.ok(new Set(surfaces).size > 1);
 });
 
+test("rotating the tone epoch gives every participant a new color", () => {
+  const before = replyAuthorSurface("post-1", "replier-1", "author-1", 1, 0);
+  const after = replyAuthorSurface("post-1", "replier-1", "author-1", 1, 1);
+  assert.notEqual(before, after);
+});
+
 test("reply strip fade follows overflow and scroll position", () => {
   assert.equal(replyFadeFor(0, 300, 300), "none");
   assert.equal(replyFadeFor(0, 500, 300), "right");
