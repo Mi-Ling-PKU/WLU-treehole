@@ -60,6 +60,7 @@ export function HeaderNav() {
       <Link
         className={linkClass(pathname === "/" || pathname.startsWith("/post/"))}
         href="/"
+        scroll={false}
         onClick={(event) => {
           if (pathname !== "/") {
             return;

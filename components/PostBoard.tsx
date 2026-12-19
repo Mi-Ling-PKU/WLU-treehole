@@ -110,6 +110,7 @@ export function PostBoard({
       setHydrated(true);
       return;
     }
+    setScrollTarget(0);
     setHydrated(true);
     void listPosts(mode, "", "all")
       .then((nextPosts) => setPosts(nextPosts))

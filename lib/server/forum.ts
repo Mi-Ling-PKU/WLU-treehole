@@ -574,6 +574,14 @@ export function markMessageUnreadForUser(userId: string, messageId: unknown) {
   return { ok: true };
 }
 
+export function deleteMessageForUser(userId: string, messageId: unknown) {
+  if (typeof messageId !== "string") {
+    return { ok: true };
+  }
+  getDb().prepare("DELETE FROM messages WHERE id = ? AND user_id = ?").run(messageId, userId);
+  return { ok: true };
+}
+
 export function listAdminReportsForUser(actorId: string): AdminReportRow[] {
   requireAdmin(actorId);
   const db = getDb();

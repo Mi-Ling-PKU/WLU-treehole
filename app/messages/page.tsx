@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Mail, MailOpen, RotateCcw } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { EmptyState } from "@/components/EmptyState";
+import { MessageDeleteButton } from "@/components/MessageDeleteButton";
 import { listMessages, markAllMessagesRead, markMessageRead, markMessageUnread } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import { localizeServerMessage } from "@/lib/i18n-core";
@@ -96,6 +97,16 @@ export default function MessagesPage() {
 
   function notifyMessagesChanged() {
     window.dispatchEvent(new Event("treehole:messages-changed"));
+  }
+
+  function handleMessageDeleted(messageId: string) {
+    const nextMessages = messages.filter((message) => message.id !== messageId);
+    latestMessagesRef.current = nextMessages;
+    setMessages(nextMessages);
+    if (userId) {
+      saveMessagesSnapshot(userId, nextMessages, window.scrollY);
+    }
+    notifyMessagesChanged();
   }
 
   async function markRead(messageId: string) {
@@ -224,6 +235,9 @@ export default function MessagesPage() {
                     {t("设为未读")}
                   </button>
                 )}
+                <div className="ml-auto">
+                  <MessageDeleteButton messageId={message.id} onDeleted={() => handleMessageDeleted(message.id)} />
+                </div>
               </div>
             </article>
             );

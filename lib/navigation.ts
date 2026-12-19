@@ -27,6 +27,7 @@ const ORIGIN_PREFIX = "treehole:return:";
 const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
 const SCROLL_PREFIX = "treehole:scroll:";
+const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
 
 function storage() {
   if (typeof window === "undefined") {
@@ -154,12 +155,41 @@ export function readScrollPosition(userId: string, key: string): number | null {
   }
 }
 
+export function saveReplyScrollPosition(userId: string, postId: string, query: string, scrollLeft: number) {
+  const store = storage();
+  if (!store) {
+    return;
+  }
+  try {
+    store.setItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}`, String(Math.round(scrollLeft)));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function readReplyScrollPosition(userId: string, postId: string, query: string): number | null {
+  const store = storage();
+  if (!store) {
+    return null;
+  }
+  try {
+    const raw = store.getItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}`);
+    if (raw === null) {
+      return null;
+    }
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function clearNavigationCache() {
   const store = storage();
   if (!store) {
     return;
   }
-  const prefixes = [ORIGIN_PREFIX, BOARD_PREFIX, MESSAGES_PREFIX, SCROLL_PREFIX];
+  const prefixes = [ORIGIN_PREFIX, BOARD_PREFIX, MESSAGES_PREFIX, SCROLL_PREFIX, REPLY_SCROLL_PREFIX];
   try {
     for (let index = store.length - 1; index >= 0; index -= 1) {
       const key = store.key(index);

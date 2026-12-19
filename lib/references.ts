@@ -1,7 +1,7 @@
 export const FIRST_POST_PUBLIC_NO = 100000;
 
 export function isReferenceNumber(value: number, currentPublicNo: number) {
-  return Number.isSafeInteger(value) && value >= FIRST_POST_PUBLIC_NO && value <= currentPublicNo;
+  return Number.isSafeInteger(value) && value >= FIRST_POST_PUBLIC_NO && value < currentPublicNo;
 }
 
 /** Returns referenced treehole numbers in order of first appearance, without duplicates. */

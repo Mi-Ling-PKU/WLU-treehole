@@ -65,7 +65,7 @@ export default function AdminPage() {
   return (
     <AuthGate>
       <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        <Link href="/" className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
+        <Link href="/" scroll={false} className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
           <ArrowLeft size={16} aria-hidden="true" />
           {t("返回广场")}
         </Link>

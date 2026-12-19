@@ -158,7 +158,7 @@ export default function ResetPasswordPage() {
               <button type="button" onClick={sendCode} disabled={busy} className="font-medium text-moss hover:underline disabled:opacity-50">
                 {t("重新发送")}
               </button>
-              <Link href="/" className="text-ink/60 hover:text-ink hover:underline">
+              <Link href="/" scroll={false} className="text-ink/60 hover:text-ink hover:underline">
                 {t("返回广场")}
               </Link>
             </div>
@@ -179,7 +179,7 @@ export default function ResetPasswordPage() {
 
         {!sent ? (
           <div className="mt-5 border-t border-ink/10 pt-4 text-center text-sm">
-            <Link href="/" className="text-ink/60 hover:text-ink hover:underline">
+            <Link href="/" scroll={false} className="text-ink/60 hover:text-ink hover:underline">
               {t("返回广场")}
             </Link>
           </div>

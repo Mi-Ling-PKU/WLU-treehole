@@ -7,7 +7,9 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
+import { getCachedAuthUser } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/i18n";
+import { readReplyScrollPosition, saveReplyScrollPosition } from "@/lib/navigation";
 import { replyAuthorSurface, replyAuthorTone, replyFadeFor, type ReplyFade } from "@/lib/reply-colors";
 import type { PostSummary } from "@/lib/types";
 
@@ -33,7 +35,8 @@ export function PostCard({
   const { t, locale } = useLanguage();
   const stripRef = useRef<HTMLDivElement>(null);
   const [replyFade, setReplyFade] = useState<ReplyFade>("none");
-  const previousSearchQueryRef = useRef("");
+  const previousSearchQueryRef = useRef<string | null>(null);
+  const userId = getCachedAuthUser()?.id ?? "";
   const normalizedSearchQuery = searchQuery?.trim().toLowerCase() ?? "";
   const postContentMatches = normalizedSearchQuery.length > 0 && post.content.toLowerCase().includes(normalizedSearchQuery);
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -65,8 +68,19 @@ export function PostCard({
       return;
     }
     strip.style.paddingRight = "";
-    if (normalizedSearchQuery !== previousSearchQueryRef.current) {
-      previousSearchQueryRef.current = normalizedSearchQuery;
+    const queryChanged = previousSearchQueryRef.current !== normalizedSearchQuery;
+    previousSearchQueryRef.current = normalizedSearchQuery;
+    if (queryChanged) {
+      const saved = userId ? readReplyScrollPosition(userId, post.id, normalizedSearchQuery) : null;
+      if (saved !== null) {
+        const maxScroll = strip.scrollWidth - strip.clientWidth;
+        if (saved > maxScroll) {
+          const paddingRight = Number.parseFloat(getComputedStyle(strip).paddingRight) || 0;
+          strip.style.paddingRight = `${paddingRight + Math.ceil(saved - maxScroll)}px`;
+        }
+        strip.scrollLeft = saved;
+        return;
+      }
       strip.scrollLeft = 0;
     }
     if (!normalizedSearchQuery || postContentMatches) {
@@ -93,7 +107,35 @@ export function PostCard({
       strip.style.paddingRight = `${paddingRight + Math.ceil(extraTrailingSpace)}px`;
     }
     strip.scrollLeft = Math.min(Math.max(0, targetScrollLeft), strip.scrollWidth - strip.clientWidth);
-  }, [normalizedSearchQuery, post.content, post.reply_previews, postContentMatches]);
+    if (userId) {
+      saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
+    }
+  }, [normalizedSearchQuery, post.content, post.id, post.reply_previews, postContentMatches, userId]);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip || !userId) {
+      return;
+    }
+    let frame = 0;
+    const save = () => {
+      if (frame) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
+      });
+    };
+    strip.addEventListener("scroll", save, { passive: true });
+    return () => {
+      strip.removeEventListener("scroll", save);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
+      saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
+    };
+  }, [normalizedSearchQuery, post.id, userId]);
 
   return (
     <div>

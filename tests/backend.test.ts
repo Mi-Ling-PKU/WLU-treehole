@@ -27,6 +27,7 @@ import {
   createCommentForUser,
   createPostForUser,
   createReportForUser,
+  deleteMessageForUser,
   deleteOwnContentForUser,
   getPostDetailForUser,
   hasUnreadMessagesForUser,
@@ -241,6 +242,11 @@ test("self-hosted backend end-to-end", async (t) => {
     markMessageUnreadForUser(alice.user.id, messages[0].id);
     assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
     messages = listMessagesForUser(alice.user.id);
+    const messageToDelete = messages[0];
+    deleteMessageForUser(bob.user.id, messageToDelete.id);
+    assert.equal(listMessagesForUser(alice.user.id).some((message) => message.id === messageToDelete.id), true);
+    deleteMessageForUser(alice.user.id, messageToDelete.id);
+    assert.equal(listMessagesForUser(alice.user.id).some((message) => message.id === messageToDelete.id), false);
     markAllMessagesReadForUser(alice.user.id);
 
     setFavoriteForUser(carol.user.id, postId, true);

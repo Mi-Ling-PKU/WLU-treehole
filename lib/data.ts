@@ -91,6 +91,10 @@ export async function markMessageUnread(messageId: string) {
   await postJson(`/api/messages/${encodeURIComponent(messageId)}/unread`, {});
 }
 
+export async function deleteMessage(messageId: string) {
+  await postJson(`/api/messages/${encodeURIComponent(messageId)}/delete`, {});
+}
+
 export async function listAdminReports(): Promise<AdminReportRow[]> {
   const result = await apiRequest<{ reports: AdminReportRow[] }>("/api/admin/reports");
   return result.reports;

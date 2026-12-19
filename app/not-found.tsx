@@ -15,6 +15,7 @@ export default function NotFound() {
         <h1 className="mt-2 text-xl font-semibold text-ink">{t("页面不存在")}</h1>
         <Link
           href="/"
+          scroll={false}
           className="mt-5 inline-flex w-full items-center justify-center rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90"
         >
           {t("返回广场")}
