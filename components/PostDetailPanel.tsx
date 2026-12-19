@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownAZ, ArrowUpAZ, Clock, MessageSquareReply, X } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, MessageSquareReply, X } from "lucide-react";
 import { CommentComposer } from "@/components/CommentComposer";
 import { CommentList } from "@/components/CommentList";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
@@ -273,7 +273,6 @@ export function PostDetailPanel({
             ) : null}
           </div>
           <div className="flex items-center gap-2 text-xs text-ink/55">
-            <Clock size={14} aria-hidden="true" />
             {formatter.format(new Date(detail.post.created_at))}
             {onClose ? (
               <button type="button" onClick={onClose} className="rounded-md p-1 hover:bg-mist hover:text-ink" title={t("关闭")}>
@@ -319,7 +318,6 @@ export function PostDetailPanel({
               initialFavorited={detail.post.is_favorited}
               onChange={updateFavorite}
             />
-            {detail.post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
           <div className="flex items-start gap-2">
             <DeleteButton

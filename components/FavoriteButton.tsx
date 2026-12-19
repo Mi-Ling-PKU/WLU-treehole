@@ -9,12 +9,14 @@ export function FavoriteButton({
   postId,
   count,
   initialFavorited,
-  onChange
+  onChange,
+  onSuccess
 }: {
   postId: string;
   count: number;
   initialFavorited: boolean;
   onChange?: (favorited: boolean, count: number) => void;
+  onSuccess?: (favorited: boolean, count: number) => void;
 }) {
   const { t } = useLanguage();
   const [favorited, setFavorited] = useState(initialFavorited);
@@ -42,6 +44,7 @@ export function FavoriteButton({
     onChange?.(nextFavorited, nextCount);
     try {
       await setFavorite(postId, nextFavorited);
+      onSuccess?.(nextFavorited, nextCount);
     } catch (failure) {
       setFavorited(previousFavorited);
       setDisplayCount(previousCount);

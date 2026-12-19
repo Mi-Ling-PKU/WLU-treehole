@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, RotateCcw, Search, Settings2 } from "lucide-react";
+import { Plus, Search, Settings2 } from "lucide-react";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
 import { EmptyState } from "@/components/EmptyState";
 import { PostCard } from "@/components/PostCard";
@@ -56,26 +56,19 @@ export function PostBoard({
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [scrollTarget, setScrollTarget] = useState<number | null>(null);
   const initializedKeyRef = useRef<string | null>(null);
-  const lastSearchSignatureRef = useRef("|all");
-  const latestStateRef = useRef({ query: "", activeQuery: "", searchScope: "all" as SearchScope, posts: [] as PostSummary[] });
-  const pullStartYRef = useRef<number | null>(null);
-  const pullDistanceRef = useRef(0);
-  const removedFavoritesRef = useRef(new Map<string, { post: PostSummary; index: number }>());
+  const pullRef = useRef({ startY: null as number | null, distance: 0 });
   const composerOpen = controlledComposerOpen ?? internalComposerOpen;
   const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
   const userId = user?.id ?? "";
 
-  useEffect(() => {
-    latestStateRef.current = { query, activeQuery, searchScope, posts };
-  }, [activeQuery, posts, query, searchScope]);
-
-  const loadPosts = useCallback(async () => {
+  const fetchPosts = useCallback(async (queryText: string, scope: SearchScope) => {
     setLoading(true);
     setError(null);
 
     try {
-      const nextPosts = await listPosts(activeQuery ? "search" : mode, activeQuery, searchScope);
+      const nextPosts = await listPosts(queryText ? "search" : mode, queryText, scope);
       setPosts(nextPosts);
       setSelectedId((current) => {
         if (current && nextPosts.some((post) => post.id === current)) {
@@ -88,25 +81,15 @@ export function PostBoard({
     } finally {
       setLoading(false);
     }
-  }, [activeQuery, layout, mode, searchScope, t]);
+  }, [layout, mode, t]);
 
-  function captureReadingAnchor(): { id: string; offset: number } | null {
-    const articles = Array.from(document.querySelectorAll<HTMLElement>("article[data-post-id]"));
-    const anchor = articles.find((article) => article.getBoundingClientRect().bottom > 0) ?? articles[0];
-    if (!anchor?.dataset.postId) {
-      return null;
+  useLayoutEffect(() => {
+    if (scrollTarget === null) {
+      return;
     }
-    return { id: anchor.dataset.postId, offset: Math.round(anchor.getBoundingClientRect().top) };
-  }
-
-  function restoreReadingAnchor(anchor: { id: string; offset: number }) {
-    const article = Array.from(document.querySelectorAll<HTMLElement>("article[data-post-id]")).find(
-      (item) => item.dataset.postId === anchor.id
-    );
-    if (article) {
-      window.scrollBy(0, article.getBoundingClientRect().top - anchor.offset);
-    }
-  }
+    window.scrollTo(0, scrollTarget);
+    setScrollTarget(null);
+  }, [scrollTarget]);
 
   useEffect(() => {
     const key = `${userId}:${mode}`;
@@ -115,34 +98,14 @@ export function PostBoard({
     }
     initializedKeyRef.current = key;
     const snapshot = readBoardSnapshot(userId, mode);
-    const restoredSignature = snapshot ? `${snapshot.activeQuery}|${snapshot.searchScope}` : "|all";
-    lastSearchSignatureRef.current = restoredSignature;
     if (snapshot) {
       setQuery(snapshot.query);
       setActiveQuery(snapshot.activeQuery);
       setSearchScope(snapshot.searchScope);
       setPosts(snapshot.posts);
       setLoading(false);
+      setScrollTarget(readScrollPosition(userId, boardScrollKey(mode)) ?? snapshot.scrollY);
       setHydrated(true);
-      const scroll = readScrollPosition(userId, boardScrollKey(mode)) ?? snapshot.scrollY;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo(0, scroll);
-          const anchor = captureReadingAnchor();
-          void listPosts(snapshot.activeQuery ? "search" : mode, snapshot.activeQuery, snapshot.searchScope)
-            .then((nextPosts) => {
-              setPosts(nextPosts);
-              if (anchor) {
-                requestAnimationFrame(() => {
-                  requestAnimationFrame(() => restoreReadingAnchor(anchor));
-                });
-              }
-            })
-            .catch(() => {
-              // Keep the restored list visible; explicit refresh will surface errors.
-            });
-        });
-      });
       return;
     }
     setHydrated(true);
@@ -153,24 +116,11 @@ export function PostBoard({
   }, [mode, t, userId]);
 
   useEffect(() => {
-    if (!hydrated) {
-      return;
-    }
-    const signature = `${activeQuery}|${searchScope}`;
-    if (signature === lastSearchSignatureRef.current) {
-      return;
-    }
-    lastSearchSignatureRef.current = signature;
-    void loadPosts();
-  }, [activeQuery, hydrated, loadPosts, searchScope]);
-
-  useEffect(() => {
     if (!hydrated || !userId) {
       return;
     }
     const persistSnapshot = () => {
-      const state = latestStateRef.current;
-      saveBoardSnapshot(userId, mode, { ...state, scrollY: window.scrollY });
+      saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
     };
     const onScroll = () => {
       saveScrollPosition(userId, boardScrollKey(mode), window.scrollY);
@@ -184,96 +134,91 @@ export function PostBoard({
         persistSnapshot();
       }
     };
-  }, [hydrated, mode, userId]);
+  }, [activeQuery, hydrated, mode, posts, query, searchScope, userId]);
 
   useEffect(() => {
     const refresh = () => {
-      void loadPosts();
+      void fetchPosts(activeQuery, searchScope);
     };
     window.addEventListener("treehole:refresh-board", refresh);
     return () => window.removeEventListener("treehole:refresh-board", refresh);
-  }, [loadPosts]);
+  }, [activeQuery, fetchPosts, searchScope]);
 
   function startPull(event: React.TouchEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
     if (window.scrollY > 0 || composerOpen || pullRefreshing || target.closest("input, textarea, button, a")) {
-      pullStartYRef.current = null;
+      pullRef.current.startY = null;
       return;
     }
-    pullStartYRef.current = event.touches[0]?.clientY ?? null;
+    pullRef.current.startY = event.touches[0]?.clientY ?? null;
   }
 
   function movePull(event: React.TouchEvent<HTMLElement>) {
-    if (pullStartYRef.current === null) {
+    if (pullRef.current.startY === null) {
       return;
     }
     if (window.scrollY > 0) {
-      pullStartYRef.current = null;
-      pullDistanceRef.current = 0;
+      pullRef.current.startY = null;
+      pullRef.current.distance = 0;
       setPullDistance(0);
       return;
     }
-    const delta = (event.touches[0]?.clientY ?? pullStartYRef.current) - pullStartYRef.current;
+    const delta = (event.touches[0]?.clientY ?? pullRef.current.startY) - pullRef.current.startY;
     const distance = delta > 0 ? Math.min(110, delta * 0.55) : 0;
-    pullDistanceRef.current = distance;
+    pullRef.current.distance = distance;
     setPullDistance(distance);
   }
 
   function endPull() {
-    if (pullStartYRef.current === null) {
+    if (pullRef.current.startY === null) {
       return;
     }
-    pullStartYRef.current = null;
-    const shouldRefresh = pullDistanceRef.current >= 60;
-    pullDistanceRef.current = 0;
+    pullRef.current.startY = null;
+    const shouldRefresh = pullRef.current.distance >= 60;
+    pullRef.current.distance = 0;
     setPullDistance(0);
     if (shouldRefresh) {
       setPullRefreshing(true);
-      void loadPosts().finally(() => setPullRefreshing(false));
+      void fetchPosts(activeQuery, searchScope).finally(() => setPullRefreshing(false));
     }
   }
 
   function cancelPull() {
-    pullStartYRef.current = null;
-    pullDistanceRef.current = 0;
+    pullRef.current.startY = null;
+    pullRef.current.distance = 0;
     setPullDistance(0);
   }
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setActiveQuery(query.trim());
+    const nextQuery = query.trim();
+    setActiveQuery(nextQuery);
+    void fetchPosts(nextQuery, searchScope);
   }
 
   function clearSearch() {
     setQuery("");
     setActiveQuery("");
+    void fetchPosts("", searchScope);
   }
 
   function updatePostFavorite(postId: string, favorited: boolean, count: number) {
-    setPosts((current) => {
-      const index = current.findIndex((post) => post.id === postId);
-      if (mode === "favorites" && activeQuery === "" && !favorited && index >= 0) {
-        removedFavoritesRef.current.set(postId, { post: current[index], index });
-        return current.filter((post) => post.id !== postId);
-      }
-      if (mode === "favorites" && activeQuery === "" && favorited) {
-        const removed = removedFavoritesRef.current.get(postId);
-        if (removed) {
-          removedFavoritesRef.current.delete(postId);
-          const rest = current.filter((post) => post.id !== postId);
-          const next = { ...removed.post, is_favorited: favorited, favorite_count: count };
-          return [...rest.slice(0, removed.index), next, ...rest.slice(removed.index)];
-        }
-      }
-      return current.map((post) =>
+    setPosts((current) =>
+      current.map((post) =>
         post.id === postId ? { ...post, is_favorited: favorited, favorite_count: count } : post
-      );
-    });
+      )
+    );
+  }
+
+  function removeUnfollowedFromFavorites(postId: string, favorited: boolean) {
+    if (mode === "favorites" && activeQuery === "" && !favorited) {
+      setPosts((current) => current.filter((post) => post.id !== postId));
+    }
   }
 
   async function handleCreated() {
     setComposerOpen(false);
-    await loadPosts();
+    await fetchPosts(activeQuery, searchScope);
   }
 
   function openPost(post: PostSummary, withReplyBox = false) {
@@ -370,6 +315,9 @@ export function PostBoard({
                   onClick={() => {
                     setSearchScope("posts");
                     setSearchSettingsOpen(false);
+                    if (activeQuery) {
+                      void fetchPosts(activeQuery, "posts");
+                    }
                   }}
                   className={`block w-full rounded-md px-3 py-2 text-left ${searchScope === "posts" ? "bg-mist text-ink" : "text-ink/65 hover:bg-mist hover:text-ink"}`}
                 >
@@ -380,6 +328,9 @@ export function PostBoard({
                   onClick={() => {
                     setSearchScope("all");
                     setSearchSettingsOpen(false);
+                    if (activeQuery) {
+                      void fetchPosts(activeQuery, "all");
+                    }
                   }}
                   className={`block w-full rounded-md px-3 py-2 text-left ${searchScope === "all" ? "bg-mist text-ink" : "text-ink/65 hover:bg-mist hover:text-ink"}`}
                 >
@@ -388,16 +339,6 @@ export function PostBoard({
               </div>
             ) : null}
           </div>
-          <button
-            type="button"
-            onClick={loadPosts}
-            disabled={loading}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ink/10 bg-panel text-ink/70 hover:bg-mist hover:text-ink disabled:opacity-50"
-            aria-label={t("刷新")}
-            title={t("刷新")}
-          >
-            <RotateCcw size={16} aria-hidden="true" />
-          </button>
         </form>
         {activeQuery ? (
           <button type="button" onClick={clearSearch} className="rounded-md px-2 py-1 text-xs font-medium text-ink/65 hover:bg-mist hover:text-ink">
@@ -420,7 +361,8 @@ export function PostBoard({
               onSelect={() => openPost(post)}
               onReplySelect={() => openPost(post, true)}
               onFavoriteChange={(favorited, count) => updatePostFavorite(post.id, favorited, count)}
-              onDeleted={loadPosts}
+              onFavoriteSuccess={(favorited) => removeUnfollowedFromFavorites(post.id, favorited)}
+              onDeleted={() => void fetchPosts(activeQuery, searchScope)}
             />
           ))}
         </div>
@@ -428,7 +370,12 @@ export function PostBoard({
 
       {layout === "split" ? (
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <PostDetailPanel postId={selectedId} onClose={() => setSelectedId(null)} onChanged={loadPosts} withOrigin={false} />
+          <PostDetailPanel
+            postId={selectedId}
+            onClose={() => setSelectedId(null)}
+            onChanged={() => void fetchPosts(activeQuery, searchScope)}
+            withOrigin={false}
+          />
         </aside>
       ) : null}
     </main>

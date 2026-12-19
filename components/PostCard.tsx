@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { PostReferences } from "@/components/PostReferences";
@@ -15,6 +15,7 @@ export function PostCard({
   onSelect,
   onReplySelect,
   onFavoriteChange,
+  onFavoriteSuccess,
   onDeleted
 }: {
   post: PostSummary;
@@ -22,13 +23,14 @@ export function PostCard({
   onSelect: () => void;
   onReplySelect?: () => void;
   onFavoriteChange?: (favorited: boolean, count: number) => void;
+  onFavoriteSuccess?: (favorited: boolean, count: number) => void;
   onDeleted?: () => void;
 }) {
   const { t, locale } = useLanguage();
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <article data-post-id={post.id} className={`rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}>
+    <article className={`rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}>
       <div
         role="button"
         tabIndex={0}
@@ -44,7 +46,6 @@ export function PostCard({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm font-semibold text-moss">#{post.public_no}</span>
           <span className="inline-flex items-center gap-1 text-xs text-ink/55">
-            <Clock size={14} aria-hidden="true" />
             {formatter.format(new Date(post.created_at))}
           </span>
         </div>
@@ -76,8 +77,8 @@ export function PostCard({
               count={post.favorite_count}
               initialFavorited={post.is_favorited}
               onChange={onFavoriteChange}
+              onSuccess={onFavoriteSuccess}
             />
-            {post.is_favorited ? <span className="hidden text-xs font-medium text-black dark:text-white sm:inline">{t("已关注")}</span> : null}
           </div>
         </div>
         <div className="flex items-start gap-2">
