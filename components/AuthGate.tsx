@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 
@@ -26,6 +27,7 @@ export function AuthGate({ children }: {
           >
             {t("登录 / 注册")}
           </Link>
+          <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />
         </section>
       </main>
     );

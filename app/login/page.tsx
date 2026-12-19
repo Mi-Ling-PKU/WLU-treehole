@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, LogIn, MailCheck, UserPlus } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { setAuthUser } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
@@ -14,7 +15,7 @@ type Mode = "login" | "signup";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { lang, setLanguage, t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -101,11 +102,6 @@ export default function LoginPage() {
   function changeVerificationEmail() {
     setVerificationEmail(null);
     setCode("");
-    setStatus(null);
-  }
-
-  function changeLanguage(nextLanguage: "zh" | "en") {
-    setLanguage(nextLanguage);
     setStatus(null);
   }
 
@@ -277,28 +273,7 @@ export default function LoginPage() {
 
         {status ? <p className="mt-4 rounded-md bg-mist p-3 text-sm text-ink/65" role="status">{status}</p> : null}
 
-        <div className="mt-5 flex items-center justify-between border-t border-ink/10 pt-4 text-xs text-ink/55">
-          <span>{t("语言/Language")}</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => changeLanguage("zh")}
-              className={lang === "zh" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
-              aria-pressed={lang === "zh"}
-            >
-              中文
-            </button>
-            <span className="text-ink/20">/</span>
-            <button
-              type="button"
-              onClick={() => changeLanguage("en")}
-              className={lang === "en" ? "font-semibold text-moss" : "text-ink/45 hover:text-ink"}
-              aria-pressed={lang === "en"}
-            >
-              English
-            </button>
-          </div>
-        </div>
+        <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" onChange={() => setStatus(null)} />
       </section>
     </main>
   );
