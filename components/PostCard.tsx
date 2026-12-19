@@ -7,7 +7,7 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
-import { replyAuthorTone } from "@/lib/reply-colors";
+import { replyAuthorSurface, replyAuthorTone } from "@/lib/reply-colors";
 import type { PostSummary } from "@/lib/types";
 
 export function PostCard({
@@ -105,9 +105,9 @@ export function PostCard({
                 type="button"
                 onClick={onSelect}
                 aria-label={`${t("查看树洞")} #${post.public_no}`}
-                className={`relative w-52 shrink-0 self-start rounded-md border border-ink/10 bg-panel p-2 text-left transition-colors hover:z-10 hover:bg-mist/60 ${
-                  index > 0 ? "-ml-2" : ""
-                }`}
+                className={`relative w-52 shrink-0 self-start rounded-md border border-ink/10 p-2 text-left transition-colors hover:z-10 hover:border-ink/25 ${
+                  replyAuthorSurface(reply.author_id, post.author_id, reply.author_sequence) || "bg-panel"
+                } ${index > 0 ? "-ml-2" : ""}`}
               >
                 <span className="flex items-center gap-1.5">
                   <span

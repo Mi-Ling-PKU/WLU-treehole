@@ -100,12 +100,17 @@ textarea {
 }
 
 .reply-tone {
-  background-color: rgb(var(--reply-tone-bg) / 0.16);
-  color: rgb(var(--reply-tone-fg));
+  background-color: rgb(var(--color-panel) / 0.9);
+  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.16), rgb(var(--reply-tone-bg) / 0.16));
 }
 
 .dark .reply-tone {
-  background-color: rgb(var(--reply-tone-bg) / 0.18);
+  background-color: rgb(var(--color-panel) / 0.9);
+  background-image: linear-gradient(rgb(var(--reply-tone-bg) / 0.18), rgb(var(--reply-tone-bg) / 0.18));
+}
+
+.reply-tone-label {
+  color: rgb(var(--reply-tone-fg));
 }
 
 .reply-tone-0 { --reply-tone-bg: 96 124 153; --reply-tone-fg: 54 78 102; }

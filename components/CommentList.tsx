@@ -6,7 +6,7 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
-import { replyAuthorTone } from "@/lib/reply-colors";
+import { replyAuthorSurface, replyAuthorTone } from "@/lib/reply-colors";
 import type { CommentView } from "@/lib/types";
 
 const formatter = new Intl.DateTimeFormat("zh-CN", {
@@ -39,7 +39,9 @@ export function CommentList({
         <article
           id={`comment-${comment.id}`}
           key={comment.id}
-          className="scroll-mt-20 rounded-md border border-ink/10 bg-panel/90 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15"
+          className={`scroll-mt-20 rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
+            replyAuthorSurface(comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
+          }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
