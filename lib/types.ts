@@ -70,6 +70,12 @@ export type Report = {
 
 export type PostSummary = Post & {
   is_favorited: boolean;
+  references: PostReference[];
+};
+
+export type PostReference = {
+  public_no: number;
+  content: string;
 };
 
 export type CommentView = Comment & {

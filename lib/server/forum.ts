@@ -9,11 +9,13 @@ import type {
   Participant,
   Post,
   PostDetail,
+  PostReference,
   PostSummary,
   Report,
   ReportStatus,
   ReportTargetType
 } from "@/lib/types";
+import { extractReferencedPublicNos, FIRST_POST_PUBLIC_NO } from "@/lib/references";
 import { getDb, nowIso, transaction } from "./db";
 import { Errors } from "./errors";
 
@@ -97,7 +99,44 @@ function withFavoriteState(posts: Post[], userId: string): PostSummary[] {
     .prepare(`SELECT post_id FROM favorites WHERE user_id = ? AND post_id IN (${placeholders(ids)})`)
     .all(userId, ...ids) as Array<{ post_id: string }>;
   const favoriteIds = new Set(rows.map((row) => row.post_id));
-  return posts.map((post) => ({ ...post, is_favorited: favoriteIds.has(post.id) }));
+  return withReferences(posts).map((post) => ({ ...post, is_favorited: favoriteIds.has(post.id) }));
+}
+
+function withReferences(posts: Post[]): PostSummary[] {
+  const refsByPost = new Map<string, number[]>();
+  const referencedNos = new Set<number>();
+  for (const post of posts) {
+    const numbers = extractReferencedPublicNos(post.content, post.public_no);
+    refsByPost.set(post.id, numbers);
+    for (const number of numbers) {
+      referencedNos.add(number);
+    }
+  }
+
+  const contentByNo = new Map<number, string>();
+  if (referencedNos.size > 0) {
+    const numbers = Array.from(referencedNos);
+    for (let index = 0; index < numbers.length; index += 400) {
+      const chunk = numbers.slice(index, index + 400);
+      const rows = getDb()
+        .prepare(`SELECT public_no, content FROM posts WHERE public_no IN (${placeholders(chunk)}) AND status <> 'deleted'`)
+        .all(...chunk) as Array<{ public_no: number; content: string }>;
+      for (const row of rows) {
+        contentByNo.set(row.public_no, row.content);
+      }
+    }
+  }
+
+  return posts.map((post) => {
+    const references: PostReference[] = [];
+    for (const publicNo of refsByPost.get(post.id) ?? []) {
+      const content = contentByNo.get(publicNo);
+      if (content !== undefined) {
+        references.push({ public_no: publicNo, content });
+      }
+    }
+    return { ...post, is_favorited: false, references };
+  });
 }
 
 function escapeLike(value: string) {
@@ -124,7 +163,7 @@ export function listPostsForUser(userId: string, mode: "all" | "favorites" | "se
          LIMIT ?`
       )
       .all(userId, POST_PAGE_SIZE) as unknown as Post[];
-    return rows.map((post) => ({ ...post, is_favorited: true }));
+    return withFavoriteState(rows, userId);
   }
 
   if (mode === "search" && query.trim()) {
@@ -231,11 +270,12 @@ export function createPostForUser(userId: string, rawContent: unknown) {
     const now = nowIso();
     db.prepare("INSERT INTO profiles(user_id, created_at) VALUES(?, ?) ON CONFLICT(user_id) DO NOTHING").run(userId, now);
     const next = db.prepare("SELECT COALESCE(MAX(public_no), 0) + 1 AS next FROM posts").get() as { next: number };
+    const publicNo = Math.max(FIRST_POST_PUBLIC_NO, next.next);
     const id = crypto.randomUUID();
     db.prepare(
       `INSERT INTO posts(id, public_no, author_id, content, status, reply_count, favorite_count, report_count, created_at, updated_at)
        VALUES(?, ?, ?, ?, 'active', 0, 0, 0, ?, ?)`
-    ).run(id, next.next, userId, content, now, now);
+    ).run(id, publicNo, userId, content, now, now);
     db.prepare("INSERT INTO post_participants(post_id, user_id, display_name, sequence, created_at) VALUES(?, ?, '洞主', 0, ?)").run(id, userId, now);
     db.prepare("INSERT INTO favorites(user_id, post_id, created_at) VALUES(?, ?, ?) ON CONFLICT(user_id, post_id) DO NOTHING").run(userId, id, now);
     refreshFavoriteCount(id);

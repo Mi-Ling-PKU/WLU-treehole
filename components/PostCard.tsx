@@ -3,6 +3,7 @@
 import { Clock, MessageSquare } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import type { PostSummary } from "@/lib/types";
@@ -50,6 +51,7 @@ export function PostCard({
             {formatter.format(new Date(post.created_at))}
           </span>
         </div>
+        <PostReferences references={post.references} currentPublicNo={post.public_no} />
         <ReferenceText
           content={post.content}
           currentPublicNo={post.public_no}

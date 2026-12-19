@@ -1,0 +1,55 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import type { PostReference } from "@/lib/types";
+
+export function PostReferences({
+  references,
+  currentPublicNo
+}: {
+  references?: PostReference[];
+  currentPublicNo: number;
+}) {
+  const [open, setOpen] = useState(false);
+
+  if (!references?.length) {
+    return null;
+  }
+
+  return (
+    <div
+      className="mt-3 rounded-r-md border-l-2 border-moss/35 bg-mist/25 py-2 pl-3 pr-2"
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 rounded-md text-xs font-medium text-ink/50 transition-colors hover:text-moss"
+      >
+        {open ? <ChevronDown size={13} aria-hidden="true" /> : <ChevronRight size={13} aria-hidden="true" />}
+        {open ? "收起引用内容" : "显示引用内容"}
+      </button>
+      {open ? (
+        <div className="mt-2 space-y-2">
+          {references.map((reference, index) => (
+            <Link
+              key={reference.public_no}
+              href={`/post/${reference.public_no}?from=${currentPublicNo}`}
+              onClick={(event) => event.stopPropagation()}
+              className={`group block rounded-sm ${index > 0 ? "border-t border-ink/10 pt-2" : ""}`}
+            >
+              <span className="block text-xs font-semibold text-moss">#{reference.public_no}</span>
+              <span className="mt-1 block whitespace-pre-wrap break-words text-sm leading-6 text-ink/65 transition-colors group-hover:text-ink">
+                {reference.content}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

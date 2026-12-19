@@ -138,7 +138,7 @@ test("self-hosted backend end-to-end", async (t) => {
     postId = created.id;
     const all = listPostsForUser(alice.user.id, "all");
     assert.equal(all.length, 1);
-    assert.equal(all[0].public_no, 1);
+    assert.equal(all[0].public_no, 10000);
     assert.equal(all[0].content, "今天食堂的新菜怎么样？");
     assert.equal(all[0].favorite_count, 1);
     assert.equal(all[0].is_favorited, true);
@@ -148,7 +148,7 @@ test("self-hosted backend end-to-end", async (t) => {
 
     const bobComment = createCommentForUser(bob.user.id, postId, "看起来不错，中午去试试");
     bobCommentId = bobComment.id;
-    let detail = getPostDetailForUser(bob.user.id, "1");
+    let detail = getPostDetailForUser(bob.user.id, "10000");
     assert.ok(detail);
     assert.equal(detail.post.reply_count, 1);
     assert.equal(detail.post.favorite_count, 2);
@@ -158,7 +158,7 @@ test("self-hosted backend end-to-end", async (t) => {
     let messages = listMessagesForUser(alice.user.id);
     assert.equal(messages.length, 1);
     assert.equal(messages[0].kind, "reply");
-    assert.match(messages[0].content, /树洞 #1/);
+    assert.match(messages[0].content, /树洞 #10000/);
     assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
 
     const carolComment = createCommentForUser(carol.user.id, postId, "同意，我也去", bobCommentId);
@@ -196,6 +196,29 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.equal(listPostsForUser(bob.user.id, "search", "中午去试试", "posts").length, 0);
     assert.equal(listPostsForUser(bob.user.id, "search", "100%不存在", "all").length, 0);
     assert.equal(getPostDetailForUser(bob.user.id, "not-a-post"), null);
+  });
+
+  await t.test("posts expose referenced treehole content in order", () => {
+    const second = createPostForUser(bob.user.id, "这是第二个树洞，内容会被后续帖子引用。");
+    const third = createPostForUser(carol.user.id, "参考 #10000 和 #10001，重复 10000，忽略 2026、9999 和 12345。");
+
+    const all = listPostsForUser(alice.user.id, "all");
+    const secondSummary = all.find((post) => post.id === second.id);
+    const thirdSummary = all.find((post) => post.id === third.id);
+    assert.equal(secondSummary?.public_no, 10001);
+    assert.deepEqual(secondSummary?.references, []);
+    assert.equal(thirdSummary?.public_no, 10002);
+    assert.deepEqual(thirdSummary?.references, [
+      { public_no: 10000, content: "今天食堂的新菜怎么样？" },
+      { public_no: 10001, content: "这是第二个树洞，内容会被后续帖子引用。" }
+    ]);
+
+    const detail = getPostDetailForUser(alice.user.id, "10002");
+    assert.deepEqual(detail?.post.references, thirdSummary?.references);
+    assert.deepEqual(listPostsForUser(carol.user.id, "favorites").find((post) => post.id === third.id)?.references, thirdSummary?.references);
+
+    deleteOwnContentForUser(carol.user.id, "post", third.id);
+    deleteOwnContentForUser(bob.user.id, "post", second.id);
   });
 
   await t.test("reports, admin review, moderation and bans", () => {

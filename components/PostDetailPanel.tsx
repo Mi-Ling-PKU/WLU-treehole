@@ -8,6 +8,7 @@ import { ComposerDrawer } from "@/components/ComposerDrawer";
 import { DeleteButton } from "@/components/DeleteButton";
 import { EmptyState } from "@/components/EmptyState";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
@@ -161,6 +162,7 @@ export function PostDetailPanel({
             ) : null}
           </div>
         </div>
+        <PostReferences references={detail.post.references} currentPublicNo={detail.post.public_no} />
         <div
           role="button"
           tabIndex={0}
@@ -171,7 +173,7 @@ export function PostDetailPanel({
               openPostReply();
             }
           }}
-          className="mt-4 block w-full cursor-pointer text-left"
+          className={`${detail.post.references.length ? "mt-3" : "mt-4"} block w-full cursor-pointer text-left`}
         >
           <ReferenceText
             content={detail.post.content}

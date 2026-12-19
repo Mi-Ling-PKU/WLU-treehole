@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isReferenceNumber } from "@/lib/references";
 
 export function ReferenceText({
   content,
@@ -19,7 +20,7 @@ export function ReferenceText({
     <p className={className}>
       {parts.map((part, index) => {
         const value = Number(part);
-        const isReference = /^\d+$/.test(part) && Number.isSafeInteger(value) && value > 0 && value <= currentPublicNo;
+        const isReference = /^\d+$/.test(part) && isReferenceNumber(value, currentPublicNo);
 
         if (!isReference) {
           return <span key={`${part}-${index}`}>{part}</span>;
