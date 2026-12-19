@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Plus, RotateCcw, Search, Settings2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Plus, RotateCcw, Search, Settings2 } from "lucide-react";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
 import { EmptyState } from "@/components/EmptyState";
 import { PostCard } from "@/components/PostCard";
@@ -30,6 +31,7 @@ export function PostBoard({
   layout?: "split" | "centered";
 }) {
   const { t } = useLanguage();
+  const router = useRouter();
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -82,31 +84,13 @@ export function PostBoard({
     await loadPosts();
   }
 
-  function openPost(postId: string, withReplyBox = false) {
+  function openPost(post: PostSummary, withReplyBox = false) {
+    if (layout === "centered") {
+      router.push(withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`);
+      return;
+    }
     setDetailReplyOpen(withReplyBox);
-    setSelectedId(postId);
-  }
-
-  if (layout === "centered" && selectedId) {
-    return (
-      <main className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
-        <button
-          type="button"
-          onClick={() => setSelectedId(null)}
-          className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-          {t("返回广场")}
-        </button>
-        <PostDetailPanel
-          postId={selectedId}
-          initialReplyOpen={detailReplyOpen}
-          onClose={() => setSelectedId(null)}
-          onChanged={loadPosts}
-          withOrigin={false}
-        />
-      </main>
-    );
+    setSelectedId(post.id);
   }
 
   return (
@@ -217,8 +201,8 @@ export function PostBoard({
               key={post.id}
               post={post}
               selected={post.id === selectedId}
-              onSelect={() => openPost(post.id)}
-              onReplySelect={() => openPost(post.id)}
+              onSelect={() => openPost(post)}
+              onReplySelect={() => openPost(post, true)}
               onFavoriteChanged={loadPosts}
               onDeleted={loadPosts}
             />

@@ -13,6 +13,7 @@ export default function PostDetailPage() {
   const searchParams = useSearchParams();
   const from = searchParams.get("from");
   const fromNumber = from && /^\d+$/.test(from) ? Number(from) : null;
+  const openReply = searchParams.get("reply") === "1";
 
   return (
     <AuthGate>
@@ -24,7 +25,7 @@ export default function PostDetailPage() {
           <ArrowLeft size={16} aria-hidden="true" />
           {fromNumber ? t("返回#{number}", { number: fromNumber }) : t("返回广场")}
         </Link>
-        <PostDetailPanel postId={params.id} />
+        <PostDetailPanel postId={params.id} initialReplyOpen={openReply} />
       </main>
     </AuthGate>
   );
