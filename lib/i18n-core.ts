@@ -33,6 +33,8 @@ const en: Record<string, string> = {
   "如果该邮箱已注册，验证码已发送。": "If this email is registered, a code has been sent.",
   "新密码": "New password",
   "密码已重置，请使用新密码登录。": "Password reset. Please sign in with your new password.",
+  "我们将向 {email} 发送验证码。": "We'll send a verification code to {email}.",
+  "密码已重置，请重新登录。": "Password reset. Please sign in again.",
   "返回登录": "Back to sign in",
   "重新验证邮箱": "Verify your email again",
   "为了保障账号安全，每 3 个月需要重新验证一次邮箱。": "For account security, please verify your email again every 3 months.",

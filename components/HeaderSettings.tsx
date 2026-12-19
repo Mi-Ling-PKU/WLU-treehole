@@ -426,7 +426,10 @@ export function HeaderSettings() {
             {backgroundStatus ? <p className="mt-2 text-xs text-ink/55">{backgroundStatus}</p> : null}
           </section>
           <div className="mt-3 border-t border-ink/10 pt-3">
-            <Link href="/notice" onClick={() => setOpen(false)} className="block text-xs text-ink/55 transition-colors hover:text-ink">
+            <Link href="/account/password" onClick={() => setOpen(false)} className="block text-xs text-ink/55 transition-colors hover:text-ink">
+              {t("重置密码")}
+            </Link>
+            <Link href="/notice" onClick={() => setOpen(false)} className="mt-2 block text-xs text-ink/55 transition-colors hover:text-ink">
               {t("用户须知")}
             </Link>
             <ContactDeveloper className="mt-2" />
