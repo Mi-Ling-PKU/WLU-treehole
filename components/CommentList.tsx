@@ -22,7 +22,8 @@ export function CommentList({
   postAuthorId,
   onReply,
   onDeleted,
-  currentPublicNo
+  currentPublicNo,
+  highlightedCommentId
 }: {
   comments: CommentView[];
   postId: string;
@@ -30,6 +31,7 @@ export function CommentList({
   onReply: (comment: CommentView) => void;
   onDeleted?: () => void;
   currentPublicNo: number;
+  highlightedCommentId?: string | null;
 }) {
   const { t } = useLanguage();
 
@@ -45,7 +47,11 @@ export function CommentList({
             }
             onReply(comment);
           }}
-          className={`scroll-mt-14 cursor-pointer rounded-md border border-ink/10 p-4 transition-colors target:border-moss/50 target:ring-2 target:ring-moss/15 ${
+          className={`scroll-mt-14 cursor-pointer rounded-md border p-4 transition-colors ${
+            comment.id === highlightedCommentId
+              ? "border-moss/50 ring-2 ring-moss/15"
+              : "border-ink/10 target:border-moss/50 target:ring-2 target:ring-moss/15"
+          } ${
             replyAuthorSurface(postId, comment.author_id, postAuthorId, comment.author_sequence) || "bg-panel/90"
           }`}
         >

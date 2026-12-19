@@ -146,7 +146,7 @@ export default function MessagesPage() {
       saveMessagesSnapshot(userId, nextMessages);
       saveReturnAnchor(userId, message.id);
       const target = message.comment_id
-        ? `/post/${message.post_id}?comment=${encodeURIComponent(message.comment_id)}#comment-${message.comment_id}`
+        ? `/post/${message.post_id}?comment=${encodeURIComponent(message.comment_id)}`
         : `/post/${message.post_id}`;
       rememberReturnOrigin(userId, target, { href: "/messages", labelKey: "返回消息" });
       router.push(target);

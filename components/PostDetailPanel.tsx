@@ -48,6 +48,7 @@ export function PostDetailPanel({
   const [replyingTo, setReplyingTo] = useState<CommentView | null>(null);
   const [replyOpen, setReplyOpen] = useState(initialReplyOpen);
   const [replySort, setReplySort] = useState<"asc" | "desc">("asc");
+  const [highlightedCommentId, setHighlightedCommentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const restoredAnchorEntryRef = useRef<string | null>(null);
@@ -99,6 +100,7 @@ export function PostDetailPanel({
     if (initialCommentId) {
       const comment = document.getElementById(`comment-${initialCommentId}`);
       if (comment) {
+        setHighlightedCommentId(initialCommentId);
         comment.scrollIntoView({ block: "start" });
         return;
       }
@@ -411,6 +413,7 @@ export function PostDetailPanel({
           currentPublicNo={detail.post.public_no}
           onReply={openCommentReply}
           onDeleted={refreshAll}
+          highlightedCommentId={highlightedCommentId}
         />
         {replySort === "asc" ? writeReplyButton : null}
       </section>
