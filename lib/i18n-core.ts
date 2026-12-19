@@ -77,6 +77,7 @@ const en: Record<string, string> = {
 
   "写新树洞": "New post",
   "发布树洞": "Publish post",
+  "新树洞": "New post",
   "搜索内容或#ID": "Search posts or #ID",
   "搜索": "Search",
   "搜索设置": "Search options",
