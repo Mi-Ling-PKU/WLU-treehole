@@ -1,0 +1,245 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+Object.assign(process.env, { NODE_ENV: "test" });
+process.env.DATABASE_PATH = ":memory:";
+process.env.EMAIL_DELIVERY = "console";
+process.env.ALLOWED_EMAIL_DOMAINS = "westlake.edu.cn";
+process.env.ADMIN_EMAILS = "admin@westlake.edu.cn";
+process.env.APP_SECRET = "test-secret-for-treehole-backend";
+
+import {
+  destroySession,
+  getSessionUser,
+  loginWithPassword,
+  registerAccount,
+  resendVerificationCode,
+  verifyEmailCode
+} from "@/lib/server/auth";
+import { closeDbForTests } from "@/lib/server/db";
+import { AppError } from "@/lib/server/errors";
+import {
+  createCommentForUser,
+  createPostForUser,
+  createReportForUser,
+  deleteOwnContentForUser,
+  getPostDetailForUser,
+  hasUnreadMessagesForUser,
+  listAdminReportsForUser,
+  listMessagesForUser,
+  listPostsForUser,
+  markAllMessagesReadForUser,
+  markMessageReadForUser,
+  markMessageUnreadForUser,
+  moderateContentForUser,
+  nextParticipantName,
+  reviewReportForUser,
+  setFavoriteForUser
+} from "@/lib/server/forum";
+import { clearMailOutboxForTests, getMailOutboxForTests } from "@/lib/server/mailer";
+import { resetRateLimits } from "@/lib/server/rate-limit";
+
+function expectCode(error: unknown, code: string) {
+  return error instanceof AppError && error.code === code;
+}
+
+async function registerAndVerify(email: string, password = "correct horse battery") {
+  const normalized = email.trim().toLowerCase();
+  await registerAccount({ email, password, clientKey: "test" });
+  const mail = [...getMailOutboxForTests()].reverse().find((item) => item.to === normalized);
+  assert.ok(mail, `verification mail for ${normalized} should exist`);
+  return verifyEmailCode({ email, code: mail.code, clientKey: "test" });
+}
+
+test("self-hosted backend end-to-end", async (t) => {
+  resetRateLimits();
+  clearMailOutboxForTests();
+
+  const alice = await registerAndVerify("alice@westlake.edu.cn");
+  const bob = await registerAndVerify("bob@westlake.edu.cn");
+  const carol = await registerAndVerify("carol@westlake.edu.cn");
+  const admin = await registerAndVerify("admin@westlake.edu.cn");
+  const unverified = "dave@westlake.edu.cn";
+
+  await t.test("email normalization and one-to-one account identity", () => {
+    assert.equal(alice.user.email, "alice@westlake.edu.cn");
+    assert.equal(alice.user.isAdmin, false);
+    assert.equal(admin.user.isAdmin, true);
+    assert.notEqual(alice.user.id, bob.user.id);
+  });
+
+  await t.test("only exact Westlake email domains can register", async () => {
+    for (const bad of ["someone@gmail.com", "a@evilwestlake.edu.cn", "a@sub.westlake.edu.cn", "not-an-email"]) {
+      await assert.rejects(
+        registerAccount({ email: bad, password: "correct horse battery", clientKey: "test-domain" }),
+        (error) => expectCode(error, "EMAIL_DOMAIN_NOT_ALLOWED") || expectCode(error, "INVALID_EMAIL")
+      );
+    }
+    await assert.rejects(
+      registerAccount({ email: unverified, password: "short", clientKey: "test-password" }),
+      (error) => expectCode(error, "WEAK_PASSWORD")
+    );
+  });
+
+  await t.test("email verification, duplicate registration and login rules", async () => {
+    await registerAccount({ email: unverified, password: "first password 123", clientKey: "test-register" });
+    const firstMail = [...getMailOutboxForTests()].reverse().find((item) => item.to === unverified);
+    assert.ok(firstMail && /^\d{6}$/.test(firstMail.code));
+    await assert.rejects(
+      loginWithPassword({ email: unverified, password: "first password 123", clientKey: "test-login" }),
+      (error) => expectCode(error, "EMAIL_NOT_VERIFIED")
+    );
+    assert.throws(
+      () => verifyEmailCode({ email: unverified, code: firstMail.code === "000000" ? "111111" : "000000", clientKey: "test-verify" }),
+      (error) => expectCode(error, "INVALID_VERIFICATION_CODE")
+    );
+    const verified = verifyEmailCode({ email: unverified, code: firstMail.code, clientKey: "test-verify" });
+    assert.equal(verified.user.email, unverified);
+    assert.equal(getSessionUser(verified.token)?.id, verified.user.id);
+    await assert.rejects(loginWithPassword({ email: "nobody@westlake.edu.cn", password: "whatever", clientKey: "test-login" }), (error) => expectCode(error, "INVALID_CREDENTIALS"));
+    await assert.rejects(loginWithPassword({ email: unverified, password: "wrong password", clientKey: "test-login" }), (error) => expectCode(error, "INVALID_CREDENTIALS"));
+    const loggedIn = await loginWithPassword({ email: "DAVE@westlake.edu.cn", password: "first password 123", clientKey: "test-login" });
+    assert.equal(loggedIn.user.id, verified.user.id);
+    assert.equal(getSessionUser(loggedIn.token)?.id, verified.user.id);
+    destroySession(loggedIn.token);
+    assert.equal(getSessionUser(loggedIn.token), null);
+    await assert.rejects(
+      registerAccount({ email: unverified, password: "another password 123", clientKey: "test-register" }),
+      (error) => expectCode(error, "EMAIL_TAKEN")
+    );
+  });
+
+  await t.test("resend verification rotates the code and preserves cooldown", async () => {
+    const email = "erin@westlake.edu.cn";
+    await registerAccount({ email, password: "correct horse battery", clientKey: "test-resend" });
+    const original = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    assert.ok(original);
+    await assert.rejects(resendVerificationCode({ email, clientKey: "test-resend" }), (error) => expectCode(error, "RATE_LIMITED"));
+    resetRateLimits();
+    await resendVerificationCode({ email, clientKey: "test-resend" });
+    const replaced = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    assert.ok(replaced);
+    assert.throws(() => verifyEmailCode({ email, code: original.code, clientKey: "test-verify" }), (error) => expectCode(error, "INVALID_VERIFICATION_CODE"));
+    const verified = verifyEmailCode({ email, code: replaced.code, clientKey: "test-verify" });
+    assert.equal(verified.user.email, email);
+  });
+
+  let postId = "";
+  let bobCommentId = "";
+  let carolCommentId = "";
+  let reportId = "";
+
+  await t.test("posts, anonymous participant names, notifications and favorites", () => {
+    assert.equal(nextParticipantName(1), "Alice");
+    assert.equal(nextParticipantName(26), "Zach");
+    assert.equal(nextParticipantName(27), "Angry Alice");
+
+    const created = createPostForUser(alice.user.id, "  今天食堂的新菜怎么样？  ");
+    postId = created.id;
+    const all = listPostsForUser(alice.user.id, "all");
+    assert.equal(all.length, 1);
+    assert.equal(all[0].public_no, 1);
+    assert.equal(all[0].content, "今天食堂的新菜怎么样？");
+    assert.equal(all[0].favorite_count, 1);
+    assert.equal(all[0].is_favorited, true);
+
+    const bobView = listPostsForUser(bob.user.id, "all");
+    assert.equal(bobView[0].is_favorited, false);
+
+    const bobComment = createCommentForUser(bob.user.id, postId, "看起来不错，中午去试试");
+    bobCommentId = bobComment.id;
+    let detail = getPostDetailForUser(bob.user.id, "1");
+    assert.ok(detail);
+    assert.equal(detail.post.reply_count, 1);
+    assert.equal(detail.post.favorite_count, 2);
+    assert.deepEqual(detail.participants.map((p) => [p.display_name, p.sequence]), [["洞主", 0], ["Alice", 1]]);
+    assert.equal(detail.comments[0].author_name, "Alice");
+
+    let messages = listMessagesForUser(alice.user.id);
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].kind, "reply");
+    assert.match(messages[0].content, /树洞 #1/);
+    assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
+
+    const carolComment = createCommentForUser(carol.user.id, postId, "同意，我也去", bobCommentId);
+    carolCommentId = carolComment.id;
+    detail = getPostDetailForUser(carol.user.id, postId);
+    assert.ok(detail);
+    assert.equal(detail.post.reply_count, 2);
+    assert.equal(detail.comments[1].author_name, "Bob");
+    assert.equal(detail.comments[1].reply_to_sequence, 1);
+    assert.equal(detail.comments[1].reply_to_author_name, "Alice");
+    assert.equal(listMessagesForUser(bob.user.id).length, 1);
+    assert.equal(listMessagesForUser(alice.user.id).length, 2);
+
+    markMessageReadForUser(alice.user.id, messages[0].id);
+    assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
+    markAllMessagesReadForUser(alice.user.id);
+    assert.equal(hasUnreadMessagesForUser(alice.user.id), false);
+    markMessageUnreadForUser(alice.user.id, messages[0].id);
+    assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
+    messages = listMessagesForUser(alice.user.id);
+    markAllMessagesReadForUser(alice.user.id);
+
+    setFavoriteForUser(carol.user.id, postId, true);
+    assert.equal(listPostsForUser(carol.user.id, "favorites").length, 1);
+    setFavoriteForUser(carol.user.id, postId, false);
+    assert.equal(listPostsForUser(carol.user.id, "favorites").length, 0);
+    assert.equal(listPostsForUser(alice.user.id, "search", "新菜", "posts").length, 1);
+  });
+
+  await t.test("search covers posts and comments", () => {
+    assert.equal(listPostsForUser(bob.user.id, "search", "新菜", "all").length, 1);
+    assert.equal(listPostsForUser(bob.user.id, "search", "中午去试试", "all").length, 1);
+    assert.equal(listPostsForUser(bob.user.id, "search", "中午去试试", "posts").length, 0);
+    assert.equal(listPostsForUser(bob.user.id, "search", "100%不存在", "all").length, 0);
+    assert.equal(getPostDetailForUser(bob.user.id, "not-a-post"), null);
+  });
+
+  await t.test("reports, admin review, moderation and bans", () => {
+    const report = createReportForUser(bob.user.id, "comment", carolCommentId, "测试举报原因");
+    reportId = report.id;
+    assert.throws(() => listAdminReportsForUser(alice.user.id), (error) => expectCode(error, "NO_PERMISSION"));
+    let reports = listAdminReportsForUser(admin.user.id);
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].comment?.id, carolCommentId);
+    assert.equal(reports[0].status, "open");
+    reviewReportForUser(admin.user.id, reportId, "reviewed");
+    reports = listAdminReportsForUser(admin.user.id);
+    assert.equal(reports[0].status, "reviewed");
+
+    moderateContentForUser(admin.user.id, { targetType: "comment", targetId: carolCommentId, action: "fold", reason: "请文明发言" });
+    let detail = getPostDetailForUser(bob.user.id, postId);
+    assert.ok(detail);
+    assert.equal(detail.comments.length, 2);
+    assert.ok(listMessagesForUser(carol.user.id).some((message) => message.kind === "moderation"));
+
+    moderateContentForUser(admin.user.id, { targetType: "comment", targetId: carolCommentId, action: "restore" });
+    moderateContentForUser(admin.user.id, { targetType: "comment", targetId: carolCommentId, action: "delete", reason: "违规内容", banUser: true });
+    assert.ok(listMessagesForUser(carol.user.id).some((message) => message.kind === "ban"));
+    assert.throws(() => createPostForUser(carol.user.id, "封禁期间尝试发帖"), (error) => expectCode(error, "BANNED"));
+    assert.throws(() => createCommentForUser(carol.user.id, postId, "封禁期间尝试回复"), (error) => expectCode(error, "BANNED"));
+    detail = getPostDetailForUser(bob.user.id, postId);
+    assert.ok(detail);
+    assert.equal(detail.comments.length, 1);
+  });
+
+  await t.test("owners can delete their own content; others cannot", () => {
+    assert.throws(() => deleteOwnContentForUser(bob.user.id, "post", postId), (error) => expectCode(error, "NO_PERMISSION"));
+    deleteOwnContentForUser(bob.user.id, "comment", bobCommentId);
+    let detail = getPostDetailForUser(alice.user.id, postId);
+    assert.ok(detail);
+    assert.equal(detail.post.reply_count, 0);
+    assert.equal(detail.comments.length, 0);
+
+    createCommentForUser(bob.user.id, postId, "再回复一次");
+    detail = getPostDetailForUser(alice.user.id, postId);
+    assert.equal(detail?.post.reply_count, 1);
+    deleteOwnContentForUser(alice.user.id, "post", postId);
+    assert.equal(listPostsForUser(alice.user.id, "all").length, 0);
+    assert.equal(getPostDetailForUser(alice.user.id, postId), null);
+    assert.throws(() => createCommentForUser(bob.user.id, postId, "帖子已删除"), (error) => expectCode(error, "NOT_FOUND"));
+  });
+
+  closeDbForTests();
+});

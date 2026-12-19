@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { Check, ImageIcon, LogOut, Moon, Plus, RotateCcw, Settings, Sun, UserRound } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { signOut } from "@/lib/auth-client";
+import { useAuthUser } from "@/lib/use-auth";
 
 type Theme = "dark" | "light";
 type Accent = "green" | "blue" | "amber" | "rose" | "slate" | "custom";
@@ -18,7 +18,7 @@ const accentOptions: Array<{ value: Exclude<Accent, "custom">; label: string; li
 
 export function HeaderSettings() {
   const [open, setOpen] = useState(false);
-  const [user, setUser] = useState<User | null>(null);
+  const { user } = useAuthUser();
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState<Accent>("green");
   const [customColor, setCustomColor] = useState("#5d7461");
@@ -37,15 +37,6 @@ export function HeaderSettings() {
     setCustomColor(savedCustomColor);
     setHasCustomBackground(Boolean(window.localStorage.getItem("backgroundImage")));
 
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
-    });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => data.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -62,8 +53,8 @@ export function HeaderSettings() {
     return () => document.removeEventListener("mousedown", closeWhenOutside);
   }, [open]);
 
-  async function signOut() {
-    await supabase.auth.signOut();
+  async function handleSignOut() {
+    await signOut();
     setOpen(false);
   }
 
@@ -147,7 +138,7 @@ export function HeaderSettings() {
             {user ? (
               <button
                 type="button"
-                onClick={signOut}
+                onClick={() => void handleSignOut()}
                 className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-ink/10 px-3 py-2 font-medium text-ink/70 hover:bg-mist hover:text-ink"
               >
                 <LogOut size={15} aria-hidden="true" />

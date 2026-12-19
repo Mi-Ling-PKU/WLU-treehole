@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bell, LayoutGrid, Shield, Star } from "lucide-react";
 import { hasUnreadMessages, isCurrentUserAdmin } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
+import { subscribeAuth } from "@/lib/auth-client";
 
 export function HeaderNav() {
   const pathname = usePathname();
@@ -28,12 +28,14 @@ export function HeaderNav() {
 
     refresh();
     window.addEventListener("treehole:messages-changed", refresh);
-    const { data } = supabase.auth.onAuthStateChange(refresh);
+    const unsubscribe = subscribeAuth(() => {
+      void refresh();
+    });
 
     return () => {
       active = false;
       window.removeEventListener("treehole:messages-changed", refresh);
-      data.subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 

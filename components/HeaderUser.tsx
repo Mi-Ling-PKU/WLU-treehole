@@ -1,31 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import { LogOut, UserRound } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { signOut } from "@/lib/auth-client";
+import { useAuthUser } from "@/lib/use-auth";
 
 export function HeaderUser() {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
-    });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => data.subscription.unsubscribe();
-  }, []);
+  const { user } = useAuthUser();
 
   if (!user) {
     return null;
-  }
-
-  async function signOut() {
-    await supabase.auth.signOut();
   }
 
   return (
@@ -34,7 +17,7 @@ export function HeaderUser() {
       <span className="max-w-[6.5rem] truncate sm:max-w-40">{user.email}</span>
       <button
         type="button"
-        onClick={signOut}
+        onClick={() => void signOut()}
         className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ink/10 px-2 py-1.5 font-medium hover:bg-mist hover:text-ink dark:border-white/15 dark:hover:bg-white/10 dark:hover:text-white"
       >
         <LogOut size={15} aria-hidden="true" />

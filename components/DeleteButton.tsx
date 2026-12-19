@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteOwnContent } from "@/lib/data";
-import { supabase } from "@/lib/supabase";
+import { useAuthUser } from "@/lib/use-auth";
 import type { ReportTargetType } from "@/lib/types";
 
 export function DeleteButton({
@@ -17,22 +17,11 @@ export function DeleteButton({
   authorId: string;
   onDeleted?: () => void;
 }) {
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const { user } = useAuthUser();
+  const currentUserId = user?.id ?? null;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setCurrentUserId(data.session?.user.id ?? null);
-    });
-
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setCurrentUserId(session?.user.id ?? null);
-    });
-
-    return () => data.subscription.unsubscribe();
-  }, []);
 
   if (currentUserId !== authorId) {
     return null;

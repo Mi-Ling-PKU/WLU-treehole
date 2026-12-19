@@ -2,9 +2,11 @@
 .open-next
 node_modules
 .env*.local
+.env
 .vercel
 .wrangler
 dist
 coverage
+data
 *.tsbuildinfo
 dev-server.*.log
