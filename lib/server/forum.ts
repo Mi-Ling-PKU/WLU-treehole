@@ -295,16 +295,18 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
       allReferencedNos.add(number);
     }
   }
-  const referencedContentByNo = new Map<number, string>();
+  const referencedPostsByNo = new Map<number, { content: string; created_at: string }>();
   if (allReferencedNos.size > 0) {
     const numbers = Array.from(allReferencedNos);
     for (let index = 0; index < numbers.length; index += 400) {
       const chunk = numbers.slice(index, index + 400);
       const rows = db
-        .prepare(`SELECT public_no, content FROM posts WHERE public_no IN (${placeholders(chunk)}) AND status <> 'deleted'`)
-        .all(...chunk) as Array<{ public_no: number; content: string }>;
+        .prepare(
+          `SELECT public_no, content, created_at FROM posts WHERE public_no IN (${placeholders(chunk)}) AND status <> 'deleted'`
+        )
+        .all(...chunk) as Array<{ public_no: number; content: string; created_at: string }>;
       for (const row of rows) {
-        referencedContentByNo.set(row.public_no, row.content);
+        referencedPostsByNo.set(row.public_no, { content: row.content, created_at: row.created_at });
       }
     }
   }
@@ -313,9 +315,9 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
     const replied = comment.reply_to_comment_id ? commentsById.get(comment.reply_to_comment_id) : null;
     const references: PostReference[] = [];
     for (const publicNo of referencedNosByComment.get(comment.id) ?? []) {
-      const content = referencedContentByNo.get(publicNo);
-      if (content !== undefined) {
-        references.push({ public_no: publicNo, content });
+      const referencedPost = referencedPostsByNo.get(publicNo);
+      if (referencedPost && referencedPost.created_at <= comment.created_at) {
+        references.push({ public_no: publicNo, content: referencedPost.content });
       }
     }
     return {
