@@ -1,4 +1,4 @@
-export const FIRST_POST_PUBLIC_NO = 10000;
+export const FIRST_POST_PUBLIC_NO = 100000;
 
 export function isReferenceNumber(value: number, currentPublicNo: number) {
   return Number.isSafeInteger(value) && value >= FIRST_POST_PUBLIC_NO && value <= currentPublicNo;
