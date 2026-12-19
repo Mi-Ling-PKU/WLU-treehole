@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ImageIcon, LogOut, Moon, Plus, RotateCcw, Settings, Sun, UserRound } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { DEFAULT_BACKGROUND_DIM } from "@/lib/appearance";
 import { useLanguage } from "@/lib/i18n";
 import { useAuthUser } from "@/lib/use-auth";
 
@@ -36,7 +37,7 @@ export function HeaderSettings() {
   const [accent, setAccent] = useState<Accent>("blue");
   const [customColor, setCustomColor] = useState("#8aa9ff");
   const [solidBackground, setSolidBackground] = useState<SolidBackground | null>(null);
-  const [backgroundDim, setBackgroundDim] = useState(0);
+  const [backgroundDim, setBackgroundDim] = useState(DEFAULT_BACKGROUND_DIM);
   const [hasCustomBackground, setHasCustomBackground] = useState(false);
   const [backgroundStatus, setBackgroundStatus] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -48,7 +49,8 @@ export function HeaderSettings() {
     const savedImage = window.localStorage.getItem("backgroundImage");
     const savedPreset = window.localStorage.getItem("backgroundPreset");
     const savedSolidColor = window.localStorage.getItem("backgroundSolid");
-    const savedDim = Number(window.localStorage.getItem("backgroundDim") ?? "0");
+    const savedDimRaw = window.localStorage.getItem("backgroundDim");
+    const savedDim = savedDimRaw === null ? DEFAULT_BACKGROUND_DIM : Number(savedDimRaw);
     const normalizedDim = Number.isFinite(savedDim) ? Math.min(100, Math.max(0, Math.round(savedDim))) : 0;
     let savedSolid: SolidBackground | null = null;
 
@@ -76,7 +78,7 @@ export function HeaderSettings() {
     setCustomColor(savedCustomColor);
     setSolidBackground(savedSolid);
     setBackgroundDim(normalizedDim);
-    setHasCustomBackground(Boolean(savedImage || savedSolid));
+    setHasCustomBackground(Boolean(savedImage || savedSolid || (savedDimRaw !== null && normalizedDim !== DEFAULT_BACKGROUND_DIM)));
   }, []);
 
   useEffect(() => {
@@ -164,12 +166,8 @@ export function HeaderSettings() {
     setBackgroundDim(value);
     applyBackgroundDim(value);
     const hasOtherBackground = Boolean(window.localStorage.getItem("backgroundImage")) || solidBackground !== null;
-    setHasCustomBackground(value > 0 || hasOtherBackground);
-    if (value === 0) {
-      window.localStorage.removeItem("backgroundDim");
-    } else {
-      window.localStorage.setItem("backgroundDim", String(value));
-    }
+    setHasCustomBackground(value !== DEFAULT_BACKGROUND_DIM || hasOtherBackground);
+    window.localStorage.setItem("backgroundDim", String(value));
   }
 
   function chooseBackground(file: File | undefined) {
@@ -213,7 +211,7 @@ export function HeaderSettings() {
     document.documentElement.style.removeProperty("--background-image");
     document.documentElement.style.removeProperty("--background-dim");
     setSolidBackground(null);
-    setBackgroundDim(0);
+    setBackgroundDim(DEFAULT_BACKGROUND_DIM);
     setHasCustomBackground(false);
     setBackgroundStatus(t("已恢复默认。"));
   }
@@ -282,7 +280,7 @@ export function HeaderSettings() {
               </div>
             </div>
 
-            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("主题")}</div>
+            <div className="mt-4 text-xs font-semibold tracking-wide text-ink/45">{t("主题")}</div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -306,7 +304,7 @@ export function HeaderSettings() {
               </button>
             </div>
 
-            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("颜色")}</div>
+            <div className="mt-4 text-xs font-semibold tracking-wide text-ink/45">{t("颜色")}</div>
             <div className="mt-2 grid grid-cols-6 gap-2">
               {accentOptions.map((option) => {
                 const color = theme === "dark" ? option.dark : option.light;
@@ -345,7 +343,7 @@ export function HeaderSettings() {
               </label>
             </div>
 
-            <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">{t("背景")}</div>
+            <div className="mt-4 text-xs font-semibold tracking-wide text-ink/45">{t("背景")}</div>
             <div className="mt-2 grid grid-cols-6 gap-2">
               {backgroundOptions.map((option) => {
                 const color = theme === "dark" ? option.dark : option.light;

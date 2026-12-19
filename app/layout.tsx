@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
+import { DEFAULT_BACKGROUND_DIM } from "@/lib/appearance";
 import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
 
@@ -28,10 +29,10 @@ const appearanceBootstrap = `try{
   }else if(b&&b.indexOf('data:image/')===0){
     r.style.setProperty('--background-image','url("'+b+'") center / cover fixed');
   }
-  var n=parseInt(d||'0',10);
-  if(isFinite(n)&&n>0){
-    r.style.setProperty('--background-dim',String(Math.min(100,n)/100));
-  }
+  var n=d===null?${DEFAULT_BACKGROUND_DIM}:parseInt(d,10);
+  if(!isFinite(n))n=${DEFAULT_BACKGROUND_DIM};
+  n=Math.min(100,Math.max(0,n));
+  r.style.setProperty('--background-dim',String(n/100));
 }catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

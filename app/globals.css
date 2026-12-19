@@ -13,7 +13,7 @@
   --color-mist: 234 238 246;
   --color-panel: 255 255 255;
   --background-image: url("/background.jpg") center / cover fixed;
-  --background-dim: 0;
+  --background-dim: 0.2;
   --shadow-soft: 0 18px 45px rgba(32, 38, 48, 0.08);
   background: rgb(var(--color-paper));
 }
