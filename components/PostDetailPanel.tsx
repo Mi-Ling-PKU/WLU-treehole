@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDownAZ, ArrowUpAZ, MessageSquare, X } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, MessageSquare } from "lucide-react";
 import { CommentComposer } from "@/components/CommentComposer";
 import { CommentList } from "@/components/CommentList";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
@@ -21,17 +21,11 @@ import { useAuthUser } from "@/lib/use-auth";
 export function PostDetailPanel({
   postId,
   initialReplyOpen = false,
-  onClose,
-  onChanged,
-  onPostDeleted,
-  withOrigin = true
+  onPostDeleted
 }: {
-  postId: string | null;
+  postId: string;
   initialReplyOpen?: boolean;
-  onClose?: () => void;
-  onChanged?: () => void;
   onPostDeleted?: () => void;
-  withOrigin?: boolean;
 }) {
   const { t, locale } = useLanguage();
   const { user } = useAuthUser();
@@ -51,11 +45,6 @@ export function PostDetailPanel({
   const restoredAnchorEntryRef = useRef<string | null>(null);
 
   const loadDetail = useCallback(async (options?: { silent?: boolean }) => {
-    if (!postId) {
-      setDetail(null);
-      return;
-    }
-
     const silent = options?.silent ?? false;
     if (!silent) {
       setLoading(true);
@@ -83,7 +72,7 @@ export function PostDetailPanel({
   }, [initialReplyOpen, loadDetail]);
 
   useEffect(() => {
-    if (!detail || !postId || !user) {
+    if (!detail || !user) {
       return;
     }
     const entryKey = historyEntryKey();
@@ -99,7 +88,6 @@ export function PostDetailPanel({
 
   async function refreshAll() {
     await loadDetail({ silent: true });
-    onChanged?.();
   }
 
   function insertOptimisticReply(content: string, replyTarget: CommentView | null): string | null {
@@ -193,8 +181,6 @@ export function PostDetailPanel({
   }
 
   async function handlePostDeleted() {
-    onClose?.();
-    onChanged?.();
     onPostDeleted?.();
   }
 
@@ -218,7 +204,6 @@ export function PostDetailPanel({
         content={replyingTo.content}
         currentPublicNo={detail?.post.public_no ?? 0}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
-        withOrigin={withOrigin}
         allowedReferenceNos={replyingTo.references.map((reference) => reference.public_no)}
         sourcePostId={detail?.post.id}
       />
@@ -233,20 +218,11 @@ export function PostDetailPanel({
         content={detail.post.content}
         currentPublicNo={detail.post.public_no}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
-        withOrigin={withOrigin}
         allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
         sourcePostId={detail.post.id}
       />
     </article>
   ) : null;
-
-  if (!postId) {
-    return (
-      <div className="rounded-md border border-dashed border-ink/20 bg-panel/90 p-8 text-center text-sm text-ink/55">
-        {t("选择一条树洞")}
-      </div>
-    );
-  }
 
   if (loading) {
     return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">{t("加载中...")}</div>;
@@ -298,17 +274,11 @@ export function PostDetailPanel({
           </div>
           <div className="flex items-center gap-2 text-xs text-ink/55">
             {formatter.format(new Date(detail.post.created_at))}
-            {onClose ? (
-              <button type="button" onClick={onClose} className="rounded-md p-1 hover:bg-mist hover:text-ink" title={t("关闭")}>
-                <X size={14} aria-hidden="true" />
-              </button>
-            ) : null}
           </div>
         </div>
         <PostReferences
           references={detail.post.references}
           currentPublicNo={detail.post.public_no}
-          withOrigin={withOrigin}
           sourcePostId={detail.post.id}
         />
         <div
@@ -327,7 +297,6 @@ export function PostDetailPanel({
             currentPublicNo={detail.post.public_no}
             className="whitespace-pre-wrap text-base leading-7 text-ink"
             stopPropagation
-            withOrigin={withOrigin}
             allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
             sourcePostId={detail.post.id}
           />
@@ -410,7 +379,6 @@ export function PostDetailPanel({
           currentPublicNo={detail.post.public_no}
           onReply={openCommentReply}
           onDeleted={refreshAll}
-          withOrigin={withOrigin}
         />
         {replySort === "asc" ? writeReplyButton : null}
       </section>

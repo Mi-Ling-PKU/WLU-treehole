@@ -5,16 +5,13 @@ import type {
   CommentView,
   ContentStatus,
   Message,
-  MessageKind,
   Participant,
   Post,
   PostDetail,
   PostReference,
   PostReplyPreview,
   PostSummary,
-  Report,
-  ReportStatus,
-  ReportTargetType
+  Report
 } from "@/lib/types";
 import { extractReferencedPublicNos, FIRST_POST_PUBLIC_NO } from "@/lib/references";
 import { getDb, nowIso, transaction } from "./db";

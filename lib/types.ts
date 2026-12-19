@@ -39,12 +39,6 @@ export type Participant = {
   created_at: string;
 };
 
-export type Favorite = {
-  user_id: string;
-  post_id: string;
-  created_at: string;
-};
-
 export type Message = {
   id: string;
   user_id: string;

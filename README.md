@@ -10,11 +10,11 @@ The whole application runs as one self-hosted Next.js process. Data lives in a l
 
 - Registration is restricted to the exact domains configured in `ALLOWED_EMAIL_DOMAINS`.
 - Passwords are stored as salted `scrypt` hashes. Sessions use an opaque, HTTP-only cookie; only a SHA-256 hash of the session token is stored in the database.
-- A new account must confirm an email address with a six-digit code before signing in. Codes expire after ten minutes and allow at most five attempts.
+- Registration signs the account in without sending a code. After accepting the User Notice, the account must confirm its email address with a six-digit code before entering the site. Codes expire after ten minutes and allow at most five attempts.
 - Forgot-password uses the same email-code flow. Completing a reset replaces the password, invalidates existing sessions, and refreshes the account's email-verification timestamp.
 - Every three months, signed-in users must verify their email again before continuing. The check is enforced by protected API routes as well as by the interface.
 - Verification emails, password-reset emails, and interface messages are generated in Chinese or English according to the user's selected language.
-- Rate limits cover login, registration, verification, password reset, and resend operations. They are held in process memory, which matches the single-process SQLite deployment model.
+- Rate limits cover login, registration, email verification, and password reset. They are held in process memory, which matches the single-process SQLite deployment model.
 
 ### Community
 
@@ -31,7 +31,7 @@ The whole application runs as one self-hosted Next.js process. Data lives in a l
 - The interface supports Chinese and English. The language selector appears on every signed-out screen and in settings.
 - New users read and accept the User Notice before registration. The same notice remains available from settings.
 - Settings cover language, light/dark theme, accent colors, the starry or solid background, background dimming, custom images, account recovery, and the developer contact email.
-- Returning to the feed, favorites, messages, or a referenced post restores the previous list state, search query, and scroll position. These navigation snapshots are scoped to the signed-in user in `sessionStorage` and are cleared on sign-out.
+- Returning to the feed, favorites, or messages places the source post or message at the top of the viewport. Returning from a reference restores the source post. List state and search query are retained, as is each reply row's horizontal position; navigation state is scoped to the signed-in user in `sessionStorage` and cleared on sign-out.
 - Returning to a list uses cached content. A new list is fetched on an explicit refresh, a search change, or after publishing or deleting content. Refreshing is available from the Square tab when already at the top, and by pull-to-refresh on touch devices.
 
 ## How it is put together
@@ -159,10 +159,10 @@ Admins see the 审核 (Review) tab and can inspect reports, moderate content, an
 
 | Area | Route handlers |
 |---|---|
-| Authentication | `POST /api/auth/register`, `/login`, `/logout`, `/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password`, `/reverify/request`, `/reverify/confirm`; `GET /api/auth/me` |
+| Authentication | `POST /api/auth/register`, `/login`, `/logout`, `/forgot-password`, `/reset-password`, `/reverify/request`, `/reverify/confirm`; `GET /api/auth/me` |
 | Posts and replies | `GET/POST /api/posts`, `GET /api/posts/[id]`, `POST /api/posts/[id]/comments` |
 | Interactions | `POST /api/favorites`, `/reports`, `/content/delete` |
-| Messages | `GET /api/messages`, `/api/messages/unread`; `POST /api/messages/[id]/read`, `/[id]/unread`, `/read-all` |
+| Messages | `GET /api/messages`, `/api/messages/unread`; `POST /api/messages/[id]/read`, `/[id]/unread`, `/[id]/delete`, `/read-all` |
 | Administration | `GET /api/admin/reports`; `POST /api/admin/reports/[id]/review`, `/api/admin/moderate` |
 
 All data routes require a current verified session unless a route is part of the signed-out registration and recovery flow.

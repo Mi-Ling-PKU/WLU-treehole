@@ -52,15 +52,10 @@ const en: Record<string, string> = {
   "页面不存在": "Page not found",
   "验证邮箱": "Verify email",
   "仅限 @westlake.edu.cn 邮箱，邮箱不会公开。": "For @westlake.edu.cn emails only. Your email is never shown publicly.",
-  "验证码已发送，10 分钟内有效。": "Code sent. It expires in 10 minutes.",
   "验证码已发送至 {email}": "Code sent to {email}",
-  "如果该邮箱等待验证，新的验证码已发送。": "If this email is awaiting verification, a new code has been sent.",
   "验证码": "Verification code",
-  "6 位数字": "6-digit code",
   "验证中...": "Verifying...",
-  "验证": "Verify",
   "重新发送": "Resend",
-  "更换邮箱": "Change email",
   "邮箱": "Email",
   "密码": "Password",
   "至少 8 位": "At least 8 characters",
@@ -92,7 +87,6 @@ const en: Record<string, string> = {
   "{count} 条回复": "{count} replies",
   "1 条回复": "1 reply",
   "已折叠": "Folded",
-  "已关注": "Following",
   "洞主": "OP",
 
   "课程": "Courses",
@@ -109,7 +103,6 @@ const en: Record<string, string> = {
   "写点什么...": "Say something...",
   "发布": "Publish",
 
-  "选择一条树洞": "Select a post",
   "没有找到这个树洞": "Post not found",
   "回复": "Reply",
   "写回复": "Write a reply",
@@ -190,12 +183,7 @@ const en: Record<string, string> = {
   "恢复": "Restore",
   "删除并限制 7 天": "Delete & suspend 7 days",
   "标记已处理": "Mark reviewed",
-  "忽略": "Dismiss",
-
-  "切换到白天模式": "Switch to light mode",
-  "切换到黑夜模式": "Switch to dark mode",
-  "白天模式": "Light mode",
-  "黑夜模式": "Dark mode"
+  "忽略": "Dismiss"
 };
 
 export function translate(lang: Language, key: string, vars?: Record<string, string | number>) {
@@ -218,7 +206,6 @@ export function getStoredLanguage(): Language {
 const errorMessagesEn: Record<string, string> = {
   AUTH_REQUIRED: "Please sign in first.",
   INVALID_CREDENTIALS: "Incorrect email or password.",
-  EMAIL_NOT_VERIFIED: "Please verify your email before signing in.",
   EMAIL_VERIFICATION_REQUIRED: "Please verify your email before continuing.",
   EMAIL_REVERIFICATION_REQUIRED: "Please verify your email again before continuing.",
   EMAIL_TAKEN: "This email is already registered. You can sign in instead.",
@@ -226,7 +213,6 @@ const errorMessagesEn: Record<string, string> = {
   EMAIL_DOMAIN_NOT_ALLOWED: "Only an official Westlake University email address can be used.",
   WEAK_PASSWORD: "Password must be between 8 and 128 characters.",
   INVALID_VERIFICATION_CODE: "The verification code is incorrect or has expired. Please request a new one.",
-  ALREADY_VERIFIED: "This email is already verified. You can sign in.",
   RATE_LIMITED: "Too many attempts. Please try again later.",
   BANNED: "Your account is temporarily restricted from posting or replying.",
   NO_PERMISSION: "You don't have permission to do that.",

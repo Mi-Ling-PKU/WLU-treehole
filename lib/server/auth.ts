@@ -192,7 +192,7 @@ export function getSessionUser(token: string | undefined | null): AuthUser | nul
   return toAuthUser(row);
 }
 
-function issueVerificationCode(userId: string, email: string) {
+function issueVerificationCode(userId: string) {
   const db = getDb();
   const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
   const now = nowIso();
@@ -237,83 +237,6 @@ export async function registerAccount(input: { email: unknown; password: unknown
   const token = createSession(userId);
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow;
   return { user: toAuthUser(user), token };
-}
-
-export async function resendVerificationCode(input: { email: unknown; language?: unknown; clientKey?: string }) {
-  const email = normalizeAndValidateEmail(input.email);
-  const clientKey = input.clientKey || "local";
-  consumeRateLimit(`resend:ip:${clientKey}`, 20, 15 * 60 * 1000);
-
-  const db = getDb();
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as UserRow | undefined;
-  if (!user || user.email_verified_at || user.deleted_at) {
-    // Do not reveal whether an account exists or is already verified.
-    return { ok: true };
-  }
-  const language = normalizeLanguage(input.language, normalizeLanguage(user.language));
-  if (language !== user.language) {
-    db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, user.id);
-  }
-  consumeRateLimit(`send-code:user:${user.id}`, 3, 15 * 60 * 1000);
-  consumeRateLimit(`send-code:cooldown:${user.id}`, 1, 45 * 1000);
-  const { code } = issueVerificationCode(user.id, email);
-  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES, language });
-  return { ok: true };
-}
-
-export function verifyEmailCode(input: { email: unknown; code: unknown; clientKey?: string }) {
-  const email = normalizeAndValidateEmail(input.email);
-  const code = typeof input.code === "string" ? input.code.trim() : "";
-  const clientKey = input.clientKey || "local";
-  consumeRateLimit(`verify:ip:${clientKey}`, 30, 15 * 60 * 1000);
-  consumeRateLimit(`verify:email:${email}`, 10, 15 * 60 * 1000);
-  if (!/^\d{6}$/.test(code)) {
-    throw Errors.invalidVerificationCode();
-  }
-
-  const db = getDb();
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as UserRow | undefined;
-  if (!user || user.deleted_at) {
-    throw Errors.invalidVerificationCode();
-  }
-  if (user.email_verified_at) {
-    throw Errors.alreadyVerified();
-  }
-
-  const record = db
-    .prepare("SELECT * FROM email_verification_codes WHERE user_id = ? AND consumed_at IS NULL ORDER BY id DESC LIMIT 1")
-    .get(user.id) as
-    | { id: number; code_hash: string; expires_at: string; attempts: number }
-    | undefined;
-  if (!record) {
-    throw Errors.invalidVerificationCode();
-  }
-
-  const attempts = record.attempts + 1;
-  if (record.expires_at <= nowIso() || attempts > MAX_VERIFICATION_ATTEMPTS) {
-    db.prepare("UPDATE email_verification_codes SET consumed_at = ? WHERE id = ?").run(nowIso(), record.id);
-    throw Errors.invalidVerificationCode();
-  }
-  db.prepare("UPDATE email_verification_codes SET attempts = ? WHERE id = ?").run(attempts, record.id);
-
-  const expected = Buffer.from(record.code_hash, "hex");
-  const supplied = Buffer.from(hashCode("verify", user.id, code), "hex");
-  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
-    throw Errors.invalidVerificationCode();
-  }
-
-  const verifiedAt = nowIso();
-  let token = "";
-  transaction(() => {
-    db.prepare("UPDATE email_verification_codes SET consumed_at = ? WHERE id = ?").run(verifiedAt, record.id);
-    db.prepare("UPDATE users SET email_verified_at = ? WHERE id = ?").run(verifiedAt, user.id);
-    db.prepare("INSERT INTO profiles(user_id, created_at) VALUES(?, ?) ON CONFLICT(user_id) DO NOTHING").run(user.id, verifiedAt);
-    maybeGrantAdmin(user.id, user.email);
-    token = createSession(user.id);
-  });
-
-  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
-  return { user: toAuthUser(updated), token };
 }
 
 export async function loginWithPassword(input: { email: unknown; password: unknown; clientKey?: string }) {
@@ -425,7 +348,7 @@ export async function requestEmailReverification(userId: string, clientKey = "lo
   consumeRateLimit(`reverify:ip:${clientKey}`, 20, 15 * 60 * 1000);
   consumeRateLimit(`reverify:user:${user.id}`, 3, 15 * 60 * 1000);
   consumeRateLimit(`reverify:cooldown:${user.id}`, 1, 45 * 1000);
-  const { code } = issueVerificationCode(user.id, user.email);
+  const { code } = issueVerificationCode(user.id);
   if (initialVerification) {
     await sendVerificationMail({
       to: user.email,

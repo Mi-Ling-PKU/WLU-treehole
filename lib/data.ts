@@ -1,6 +1,6 @@
 import { apiRequest, postJson } from "@/lib/api";
 import type { AuthUser } from "@/lib/auth-types";
-import { loadAuthUser, setAuthUser } from "@/lib/auth-client";
+import { loadAuthUser } from "@/lib/auth-client";
 import type {
   AdminReportRow,
   Message,
@@ -13,14 +13,6 @@ export type SearchScope = "posts" | "all";
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
   return loadAuthUser(true);
-}
-
-export async function requireCurrentUser() {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new Error("请先登录。");
-  }
-  return user;
 }
 
 export async function isCurrentUserAdmin() {
@@ -118,12 +110,4 @@ export async function moderateContent({
   banUser?: boolean;
 }) {
   await postJson("/api/admin/moderate", { targetType, targetId, action, reason: reason ?? null, banUser: banUser ?? false });
-}
-
-export async function signOutCurrentUser() {
-  try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-  } finally {
-    setAuthUser(null);
-  }
 }

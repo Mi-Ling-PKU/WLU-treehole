@@ -22,8 +22,7 @@ export function CommentList({
   postAuthorId,
   onReply,
   onDeleted,
-  currentPublicNo,
-  withOrigin = true
+  currentPublicNo
 }: {
   comments: CommentView[];
   postId: string;
@@ -31,7 +30,6 @@ export function CommentList({
   onReply: (comment: CommentView) => void;
   onDeleted?: () => void;
   currentPublicNo: number;
-  withOrigin?: boolean;
 }) {
   const { t } = useLanguage();
 
@@ -84,7 +82,7 @@ export function CommentList({
           ) : comment.reply_to_comment_id ? (
             <div className="mt-3 rounded-r-md border-l-2 border-ink/15 bg-mist/30 py-2 pr-3 pl-3 text-sm text-ink/55">{t("引用的回复已删除")}</div>
           ) : null}
-          <PostReferences references={comment.references} currentPublicNo={currentPublicNo} withOrigin={withOrigin} />
+          <PostReferences references={comment.references} currentPublicNo={currentPublicNo} />
           <div
             role="button"
             tabIndex={0}
@@ -101,7 +99,6 @@ export function CommentList({
               currentPublicNo={currentPublicNo}
               className="whitespace-pre-wrap text-base leading-7 text-ink"
               stopPropagation
-              withOrigin={withOrigin}
               allowedReferenceNos={comment.references.map((reference) => reference.public_no)}
               sourcePostId={postId}
             />

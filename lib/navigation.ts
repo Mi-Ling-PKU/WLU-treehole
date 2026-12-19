@@ -197,6 +197,33 @@ export function readReturnOrigin(userId: string, pathname: string): ReturnOrigin
   return origin && origin.href ? origin : null;
 }
 
+export function rememberReferenceReturn(
+  userId: string,
+  sourcePostId: string | undefined,
+  currentPublicNo: number,
+  targetPublicNo: number,
+  withOrigin: boolean
+) {
+  if (sourcePostId) {
+    saveReturnAnchor(userId, sourcePostId);
+  }
+  if (withOrigin) {
+    rememberReturnOrigin(userId, `/post/${targetPublicNo}`, {
+      href: `/post/${currentPublicNo}`,
+      labelKey: "返回#{number}",
+      labelParams: { number: currentPublicNo }
+    });
+    return;
+  }
+  const path = window.location.pathname;
+  if (path === "/" || path === "/favorites") {
+    rememberReturnOrigin(userId, `/post/${targetPublicNo}`, {
+      href: path,
+      labelKey: path === "/favorites" ? "返回关注" : "返回广场"
+    });
+  }
+}
+
 export function saveBoardSnapshot(
   userId: string,
   mode: "all" | "favorites",

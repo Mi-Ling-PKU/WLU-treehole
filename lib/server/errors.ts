@@ -17,8 +17,6 @@ export function isAppError(error: unknown): error is AppError {
 export const Errors = {
   authRequired: () => new AppError("AUTH_REQUIRED", "请先登录。", 401),
   invalidCredentials: () => new AppError("INVALID_CREDENTIALS", "邮箱或密码不正确。", 401),
-  emailNotVerified: () =>
-    new AppError("EMAIL_NOT_VERIFIED", "请先完成邮箱验证，再登录。", 403),
   emailVerificationRequired: () =>
     new AppError("EMAIL_VERIFICATION_REQUIRED", "请先完成邮箱验证。", 403),
   emailReverificationRequired: () =>
@@ -32,8 +30,6 @@ export const Errors = {
     new AppError("WEAK_PASSWORD", "密码至少需要 8 位，且不能超过 128 位。", 400),
   invalidVerificationCode: () =>
     new AppError("INVALID_VERIFICATION_CODE", "验证码不正确或已过期，请重新获取。", 400),
-  alreadyVerified: () =>
-    new AppError("ALREADY_VERIFIED", "这个邮箱已经验证过了，可以直接登录。", 400),
   rateLimited: (message = "操作有点频繁，请稍后再试。") =>
     new AppError("RATE_LIMITED", message, 429),
   banned: (until: string, reason: string) =>

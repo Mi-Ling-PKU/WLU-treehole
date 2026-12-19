@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { isReferenceNumber } from "@/lib/references";
-import { rememberReturnOrigin, saveReturnAnchor } from "@/lib/navigation";
+import { rememberReferenceReturn } from "@/lib/navigation";
 import { getCachedAuthUser } from "@/lib/auth-client";
 
 export function ReferenceText({
@@ -45,22 +45,13 @@ export function ReferenceText({
               if (stopPropagation) {
                 event.stopPropagation();
               }
-              if (sourcePostId) {
-                saveReturnAnchor(getCachedAuthUser()?.id ?? "", sourcePostId);
-              }
-              if (withOrigin) {
-                const userId = getCachedAuthUser()?.id ?? "";
-                rememberReturnOrigin(userId, `/post/${value}`, {
-                  href: `/post/${currentPublicNo}`,
-                  labelKey: "返回#{number}",
-                  labelParams: { number: currentPublicNo }
-                });
-              } else if (window.location.pathname === "/" || window.location.pathname === "/favorites") {
-                rememberReturnOrigin(getCachedAuthUser()?.id ?? "", `/post/${value}`, {
-                  href: window.location.pathname,
-                  labelKey: window.location.pathname === "/favorites" ? "返回关注" : "返回广场"
-                });
-              }
+              rememberReferenceReturn(
+                getCachedAuthUser()?.id ?? "",
+                sourcePostId,
+                currentPublicNo,
+                value,
+                withOrigin
+              );
             }}
             className="font-semibold text-moss underline decoration-moss/40 underline-offset-4 hover:text-ink hover:decoration-ink/50"
           >

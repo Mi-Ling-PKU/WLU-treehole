@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { rememberReturnOrigin, saveReturnAnchor } from "@/lib/navigation";
+import { rememberReferenceReturn } from "@/lib/navigation";
 import { getCachedAuthUser } from "@/lib/auth-client";
 import type { PostReference } from "@/lib/types";
 
@@ -49,22 +49,13 @@ export function PostReferences({
               href={`/post/${reference.public_no}`}
               onClick={(event) => {
                 event.stopPropagation();
-                if (sourcePostId) {
-                  saveReturnAnchor(getCachedAuthUser()?.id ?? "", sourcePostId);
-                }
-                if (withOrigin) {
-                  const userId = getCachedAuthUser()?.id ?? "";
-                  rememberReturnOrigin(userId, `/post/${reference.public_no}`, {
-                    href: `/post/${currentPublicNo}`,
-                    labelKey: "返回#{number}",
-                    labelParams: { number: currentPublicNo }
-                  });
-                } else if (window.location.pathname === "/" || window.location.pathname === "/favorites") {
-                  rememberReturnOrigin(getCachedAuthUser()?.id ?? "", `/post/${reference.public_no}`, {
-                    href: window.location.pathname,
-                    labelKey: window.location.pathname === "/favorites" ? "返回关注" : "返回广场"
-                  });
-                }
+                rememberReferenceReturn(
+                  getCachedAuthUser()?.id ?? "",
+                  sourcePostId,
+                  currentPublicNo,
+                  reference.public_no,
+                  withOrigin
+                );
               }}
               className={`group block rounded-sm ${index > 0 ? "border-t border-ink/10 pt-2" : ""}`}
             >

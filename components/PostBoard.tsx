@@ -7,7 +7,6 @@ import { ComposerDrawer } from "@/components/ComposerDrawer";
 import { EmptyState } from "@/components/EmptyState";
 import { PostCard } from "@/components/PostCard";
 import { PostComposer } from "@/components/PostComposer";
-import { PostDetailPanel } from "@/components/PostDetailPanel";
 import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
@@ -23,33 +22,19 @@ import { getCachedAuthUser } from "@/lib/auth-client";
 import { rotateReplyToneEpoch, rotateReplyTonesOnReload } from "@/lib/reply-colors";
 
 export function PostBoard({
-  mode,
-  title,
-  description,
-  showComposer,
-  composerOpen: controlledComposerOpen,
-  onComposerOpenChange,
-  layout = "split"
+  mode
 }: {
   mode: "all" | "favorites";
-  title?: string;
-  description?: string;
-  showComposer?: boolean;
-  composerOpen?: boolean;
-  onComposerOpenChange?: (open: boolean) => void;
-  layout?: "split" | "centered";
 }) {
   const { t } = useLanguage();
   const { user } = useAuthUser();
   const router = useRouter();
   const [posts, setPosts] = useState<PostSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [activeQuery, setActiveQuery] = useState("");
   const [searchScope, setSearchScope] = useState<SearchScope>("all");
   const [searchSettingsOpen, setSearchSettingsOpen] = useState(false);
-  const [internalComposerOpen, setInternalComposerOpen] = useState(false);
-  const [detailReplyOpen, setDetailReplyOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pullDistance, setPullDistance] = useState(0);
@@ -58,8 +43,6 @@ export function PostBoard({
   const initializedKeyRef = useRef<string | null>(null);
   const fetchSequenceRef = useRef(0);
   const pullRef = useRef({ startY: null as number | null, distance: 0 });
-  const composerOpen = controlledComposerOpen ?? internalComposerOpen;
-  const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
   const userId = user?.id ?? "";
 
   const fetchPosts = useCallback(async (queryText: string, scope: SearchScope) => {
@@ -73,12 +56,6 @@ export function PostBoard({
         return;
       }
       setPosts(nextPosts);
-      setSelectedId((current) => {
-        if (current && nextPosts.some((post) => post.id === current)) {
-          return current;
-        }
-        return layout === "split" ? nextPosts[0]?.id ?? null : null;
-      });
     } catch (loadError) {
       if (sequence !== fetchSequenceRef.current) {
         return;
@@ -89,7 +66,7 @@ export function PostBoard({
         setLoading(false);
       }
     }
-  }, [layout, mode, t]);
+  }, [mode, t]);
 
   useEffect(() => {
     rotateReplyTonesOnReload();
@@ -219,34 +196,25 @@ export function PostBoard({
   }
 
   function openPost(post: PostSummary, withReplyBox = false) {
-    if (layout === "centered") {
-      const target = withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`;
-      if (userId) {
-        saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts });
-        saveReturnAnchor(userId, post.id);
-      }
-      rememberReturnOrigin(userId, target, {
-        href: mode === "favorites" ? "/favorites" : "/",
-        labelKey: mode === "favorites" ? "返回关注" : "返回广场"
-      });
-      router.push(target);
-      return;
+    const target = withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`;
+    if (userId) {
+      saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts });
+      saveReturnAnchor(userId, post.id);
     }
-    setDetailReplyOpen(withReplyBox);
-    setSelectedId(post.id);
+    rememberReturnOrigin(userId, target, {
+      href: mode === "favorites" ? "/favorites" : "/",
+      labelKey: mode === "favorites" ? "返回关注" : "返回广场"
+    });
+    router.push(target);
   }
 
   return (
     <main
-      className={
-        layout === "centered"
-          ? "mx-auto max-w-3xl overscroll-y-contain px-4 py-4 sm:px-6"
-          : "mx-auto grid max-w-6xl overscroll-y-contain gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[360px_1fr]"
-      }
-      onTouchStart={layout === "centered" ? startPull : undefined}
-      onTouchMove={layout === "centered" ? movePull : undefined}
-      onTouchEnd={layout === "centered" ? endPull : undefined}
-      onTouchCancel={layout === "centered" ? cancelPull : undefined}
+      className="mx-auto max-w-3xl overscroll-y-contain px-4 py-4 sm:px-6"
+      onTouchStart={startPull}
+      onTouchMove={movePull}
+      onTouchEnd={endPull}
+      onTouchCancel={cancelPull}
     >
       <section className="space-y-4">
         {pullDistance > 0 || pullRefreshing ? (
@@ -254,34 +222,23 @@ export function PostBoard({
             {pullRefreshing ? t("刷新中...") : pullDistance >= 60 ? t("松开刷新") : t("下拉刷新")}
           </div>
         ) : null}
-        {title || description ? (
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              {title ? <h1 className="text-2xl font-semibold text-ink">{title}</h1> : null}
-              {description ? <p className="mt-2 text-sm leading-6 text-ink/65">{description}</p> : null}
-            </div>
-          </div>
-        ) : null}
-
-        {showComposer && composerOpen ? (
+        {composerOpen ? (
           <ComposerDrawer title={t("写新树洞")} onClose={() => setComposerOpen(false)}>
             <PostComposer onCreated={handleCreated} surface="plain" draftKey="treehole:draft:new-post" />
           </ComposerDrawer>
         ) : null}
 
         <form onSubmit={submitSearch} className="flex flex-wrap items-center gap-2 rounded-md border border-ink/10 bg-panel/90 p-2 shadow-soft">
-          {showComposer ? (
-            <button
-              type="button"
-              onClick={() => setComposerOpen(true)}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-moss/[0.12] px-3 text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-              aria-label={t("发布树洞")}
-              title={t("发布树洞")}
-            >
-              <Plus size={20} strokeWidth={2.5} aria-hidden="true" />
-              <span className="text-sm font-medium">{t("新树洞")}</span>
-            </button>
-          ) : null}
+          <button
+            type="button"
+            onClick={() => setComposerOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-md bg-moss/[0.12] px-3 text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+            aria-label={t("发布树洞")}
+            title={t("发布树洞")}
+          >
+            <Plus size={20} strokeWidth={2.5} aria-hidden="true" />
+            <span className="text-sm font-medium">{t("新树洞")}</span>
+          </button>
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -355,7 +312,6 @@ export function PostBoard({
             <PostCard
               key={post.id}
               post={post}
-              selected={post.id === selectedId}
               onSelect={() => openPost(post)}
               onReplySelect={() => openPost(post, true)}
               onFavoriteChange={(favorited, count) => updatePostFavorite(post.id, favorited, count)}
@@ -366,17 +322,6 @@ export function PostBoard({
           ))}
         </div>
       </section>
-
-      {layout === "split" ? (
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <PostDetailPanel
-            postId={selectedId}
-            onClose={() => setSelectedId(null)}
-            onChanged={() => void fetchPosts(activeQuery, searchScope)}
-            withOrigin={false}
-          />
-        </aside>
-      ) : null}
     </main>
   );
 }

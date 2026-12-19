@@ -17,8 +17,6 @@ export default function PostDetailPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
-  const from = searchParams.get("from");
-  const fromNumber = from && /^\d+$/.test(from) ? Number(from) : null;
   const openReply = searchParams.get("reply") === "1";
   const [origin, setOrigin] = useState<ReturnOrigin | null>(null);
   const [previousTarget, setPreviousTarget] = useState<ReturnType<typeof previousHistoryTarget>>(null);
@@ -42,12 +40,12 @@ export default function PostDetailPage() {
           </button>
         ) : (
           <Link
-            href={origin?.href ?? (fromNumber ? `/post/${fromNumber}` : "/")}
+            href={origin?.href ?? "/"}
             scroll={false}
             className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink"
           >
             <ArrowLeft size={16} aria-hidden="true" />
-            {origin ? t(origin.labelKey, origin.labelParams ?? {}) : fromNumber ? t("返回#{number}", { number: fromNumber }) : t("返回广场")}
+            {origin ? t(origin.labelKey, origin.labelParams ?? {}) : t("返回广场")}
           </Link>
         )}
         <PostDetailPanel

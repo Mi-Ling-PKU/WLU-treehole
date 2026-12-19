@@ -15,7 +15,6 @@ import type { PostSummary } from "@/lib/types";
 
 export function PostCard({
   post,
-  selected,
   onSelect,
   onReplySelect,
   onFavoriteChange,
@@ -24,7 +23,6 @@ export function PostCard({
   searchQuery
 }: {
   post: PostSummary;
-  selected?: boolean;
   onSelect: () => void;
   onReplySelect?: () => void;
   onFavoriteChange?: (favorited: boolean, count: number) => void;
@@ -136,7 +134,7 @@ export function PostCard({
           }
           onSelect();
         }}
-        className={`cursor-pointer rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}
+        className="cursor-pointer rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft"
       >
       <div
         role="button"
