@@ -64,6 +64,7 @@ export function PostCard({
     if (!strip) {
       return;
     }
+    strip.style.paddingRight = "";
     if (normalizedSearchQuery !== previousSearchQueryRef.current) {
       previousSearchQueryRef.current = normalizedSearchQuery;
       strip.scrollLeft = 0;
@@ -86,6 +87,11 @@ export function PostCard({
     const paddingLeft = Number.parseFloat(getComputedStyle(strip).paddingLeft) || 0;
     const targetScrollLeft =
       strip.scrollLeft + button.getBoundingClientRect().left - strip.getBoundingClientRect().left - paddingLeft;
+    const extraTrailingSpace = targetScrollLeft - (strip.scrollWidth - strip.clientWidth);
+    if (extraTrailingSpace > 0) {
+      const paddingRight = Number.parseFloat(getComputedStyle(strip).paddingRight) || 0;
+      strip.style.paddingRight = `${paddingRight + Math.ceil(extraTrailingSpace)}px`;
+    }
     strip.scrollLeft = Math.min(Math.max(0, targetScrollLeft), strip.scrollWidth - strip.clientWidth);
   }, [normalizedSearchQuery, post.content, post.reply_previews, postContentMatches]);
 
