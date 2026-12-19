@@ -39,12 +39,10 @@ import {
   readMessagesSnapshot,
   readReturnAnchor,
   readReturnOrigin,
-  readScrollPosition,
   rememberReturnOrigin,
   saveBoardSnapshot,
   saveMessagesSnapshot,
-  saveReturnAnchor,
-  saveScrollPosition
+  saveReturnAnchor
 } from "@/lib/navigation";
 
 test("navigation snapshots are isolated by user id", () => {
@@ -55,15 +53,13 @@ test("navigation snapshots are isolated by user id", () => {
     searchScope: "all",
     posts: [{ id: "p1" }] as never
   });
-  saveMessagesSnapshot("alice", [], 80);
-  saveScrollPosition("alice", "board:all", 420);
+  saveMessagesSnapshot("alice", []);
   rememberReturnOrigin("alice", "/post/100003", { href: "/messages", labelKey: "返回消息" });
 
   assert.equal(readBoardSnapshot("alice", "all")?.query, "引用");
   assert.equal(readBoardSnapshot("bob", "all"), null);
   assert.equal(readBoardSnapshot("bob", "favorites"), null);
   assert.equal(readMessagesSnapshot("bob"), null);
-  assert.equal(readScrollPosition("bob", "board:all"), null);
   assert.equal(readReturnOrigin("bob", "/post/100003"), null);
   assert.equal(readReturnOrigin("alice", "/post/100003")?.href, "/messages");
   assert.ok(storage.length > 0);
@@ -86,8 +82,7 @@ test("clearNavigationCache removes user navigation data but keeps drafts", () =>
     searchScope: "all",
     posts: []
   });
-  saveMessagesSnapshot("alice", [], 0);
-  saveScrollPosition("alice", "messages", 10);
+  saveMessagesSnapshot("alice", []);
   rememberReturnOrigin("alice", "/post/1", { href: "/", labelKey: "返回广场" });
   storage.setItem("treehole:draft:new-post", "尚未提交的草稿");
   storage.setItem("unrelated", "keep");
@@ -96,7 +91,6 @@ test("clearNavigationCache removes user navigation data but keeps drafts", () =>
 
   assert.equal(readBoardSnapshot("alice", "favorites"), null);
   assert.equal(readMessagesSnapshot("alice"), null);
-  assert.equal(readScrollPosition("alice", "messages"), null);
   assert.equal(readReturnOrigin("alice", "/post/1"), null);
   assert.equal(storage.getItem("treehole:draft:new-post"), "尚未提交的草稿");
   assert.equal(storage.getItem("unrelated"), "keep");

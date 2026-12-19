@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { readReturnAnchor, scrollToPostAnchor } from "@/lib/navigation";
+import { readReturnAnchor, scrollToAnchor } from "@/lib/navigation";
 import { useAuthUser } from "@/lib/use-auth";
 
 export function ReturnAnchorRestorer() {
@@ -16,7 +16,7 @@ export function ReturnAnchorRestorer() {
   }, []);
 
   useEffect(() => {
-    if (!user || (pathname !== "/" && pathname !== "/favorites")) {
+    if (!user || (pathname !== "/" && pathname !== "/favorites" && pathname !== "/messages")) {
       return;
     }
     let settled = false;
@@ -32,7 +32,7 @@ export function ReturnAnchorRestorer() {
         observer?.disconnect();
         return;
       }
-      if (scrollToPostAnchor(anchor)) {
+      if (scrollToAnchor(anchor)) {
         settled = true;
         observer?.disconnect();
       }

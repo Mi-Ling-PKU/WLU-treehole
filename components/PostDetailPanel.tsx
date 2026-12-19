@@ -14,7 +14,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
 import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
-import { historyEntryKey, readReturnAnchor, scrollToPostAnchor } from "@/lib/navigation";
+import { historyEntryKey, readReturnAnchor, scrollToAnchor } from "@/lib/navigation";
 import type { CommentView, PostDetail } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
 
@@ -92,7 +92,7 @@ export function PostDetailPanel({
     }
     restoredAnchorEntryRef.current = entryKey;
     const anchor = readReturnAnchor(user.id);
-    if (!anchor || !scrollToPostAnchor(anchor)) {
+    if (!anchor || !scrollToAnchor(anchor)) {
       window.scrollTo(0, 0);
     }
   }, [detail, postId, user]);

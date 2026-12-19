@@ -10,12 +10,10 @@ import { listMessages, markAllMessagesRead, markMessageRead, markMessageUnread }
 import { useLanguage } from "@/lib/i18n";
 import { localizeServerMessage } from "@/lib/i18n-core";
 import {
-  messagesScrollKey,
   readMessagesSnapshot,
-  readScrollPosition,
   rememberReturnOrigin,
   saveMessagesSnapshot,
-  saveScrollPosition
+  saveReturnAnchor
 } from "@/lib/navigation";
 import type { Message } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
@@ -59,10 +57,6 @@ export default function MessagesPage() {
     if (snapshot) {
       setMessages(snapshot.messages);
       setLoading(false);
-      const scroll = readScrollPosition(userId, messagesScrollKey()) ?? snapshot.scrollY;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.scrollTo(0, scroll));
-      });
       void listMessages().then(setMessages).catch(() => {
         // Keep the restored messages visible; explicit reload will surface errors.
       });
@@ -79,15 +73,10 @@ export default function MessagesPage() {
       return;
     }
     const persistSnapshot = () => {
-      saveMessagesSnapshot(userId, latestMessagesRef.current, window.scrollY);
+      saveMessagesSnapshot(userId, latestMessagesRef.current);
     };
-    const onScroll = () => {
-      saveScrollPosition(userId, messagesScrollKey(), window.scrollY);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", persistSnapshot);
     return () => {
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", persistSnapshot);
       if (getCachedAuthUser()?.id === userId) {
         persistSnapshot();
@@ -104,7 +93,7 @@ export default function MessagesPage() {
     latestMessagesRef.current = nextMessages;
     setMessages(nextMessages);
     if (userId) {
-      saveMessagesSnapshot(userId, nextMessages, window.scrollY);
+      saveMessagesSnapshot(userId, nextMessages);
     }
     notifyMessagesChanged();
   }
@@ -154,7 +143,8 @@ export default function MessagesPage() {
         setMessages(nextMessages);
         notifyMessagesChanged();
       }
-      saveMessagesSnapshot(userId, nextMessages, window.scrollY);
+      saveMessagesSnapshot(userId, nextMessages);
+      saveReturnAnchor(userId, message.id);
       rememberReturnOrigin(userId, `/post/${message.post_id}`, { href: "/messages", labelKey: "返回消息" });
       router.push(`/post/${message.post_id}`);
     } catch (openError) {
@@ -196,7 +186,11 @@ export default function MessagesPage() {
           {messages.map((message) => {
             const localized = localizeServerMessage(message, lang);
             return (
-            <article key={message.id} className="rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft">
+            <article
+              key={message.id}
+              data-message-id={message.id}
+              className="rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <MailOpen size={16} className={message.read_at ? "text-ink/35" : "text-moss"} aria-hidden="true" />

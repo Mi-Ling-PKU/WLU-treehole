@@ -18,7 +18,6 @@ export type BoardSnapshot = {
 
 export type MessagesSnapshot = {
   messages: Message[];
-  scrollY: number;
   savedAt: number;
 };
 
@@ -30,7 +29,6 @@ type NavigationApi = {
 const ORIGIN_PREFIX = "treehole:return:";
 const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
-const SCROLL_PREFIX = "treehole:scroll:";
 const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
 const ANCHOR_PREFIX = "treehole:anchor:";
 
@@ -140,10 +138,6 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
-export function messagesScrollKey() {
-  return "messages";
-}
-
 export function saveReturnAnchor(userId: string, postId: string) {
   const store = storage();
   if (!store) {
@@ -168,12 +162,14 @@ export function readReturnAnchor(userId: string): string | null {
   }
 }
 
-export function scrollToPostAnchor(postId: string) {
+export function scrollToAnchor(anchorId: string) {
   if (typeof document === "undefined") {
     return false;
   }
-  const article = Array.from(document.querySelectorAll<HTMLElement>("[data-post-id]")).find(
-    (element) => element.dataset.postId === postId
+  const article = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-post-id], [data-message-id]")
+  ).find(
+    (element) => element.dataset.postId === anchorId || element.dataset.messageId === anchorId
   );
   if (!article) {
     return false;
@@ -214,45 +210,16 @@ export function readBoardSnapshot(userId: string, mode: "all" | "favorites"): Bo
   return snapshot && Array.isArray(snapshot.posts) ? snapshot : null;
 }
 
-export function saveMessagesSnapshot(userId: string, messages: Message[], scrollY: number) {
-  writeJson(`${MESSAGES_PREFIX}${scope(userId)}:snapshot`, { messages, scrollY, savedAt: Date.now() } satisfies MessagesSnapshot);
+export function saveMessagesSnapshot(userId: string, messages: Message[]) {
+  writeJson(`${MESSAGES_PREFIX}${scope(userId)}:snapshot`, {
+    messages,
+    savedAt: Date.now()
+  } satisfies MessagesSnapshot);
 }
 
 export function readMessagesSnapshot(userId: string): MessagesSnapshot | null {
   const snapshot = readJson<MessagesSnapshot>(`${MESSAGES_PREFIX}${scope(userId)}:snapshot`);
   return snapshot && Array.isArray(snapshot.messages) ? snapshot : null;
-}
-
-export function saveScrollPosition(userId: string, key: string, scrollY = window.scrollY) {
-  if (typeof window === "undefined") {
-    return;
-  }
-  const store = storage();
-  if (!store) {
-    return;
-  }
-  try {
-    store.setItem(`${SCROLL_PREFIX}${scope(userId)}:${key}`, String(Math.round(scrollY)));
-  } catch {
-    // Ignore storage failures.
-  }
-}
-
-export function readScrollPosition(userId: string, key: string): number | null {
-  const store = storage();
-  if (!store) {
-    return null;
-  }
-  try {
-    const raw = store.getItem(`${SCROLL_PREFIX}${scope(userId)}:${key}`);
-    if (raw === null) {
-      return null;
-    }
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
 }
 
 export function saveReplyScrollPosition(userId: string, postId: string, query: string, scrollLeft: number) {
@@ -293,7 +260,6 @@ export function clearNavigationCache() {
     ORIGIN_PREFIX,
     BOARD_PREFIX,
     MESSAGES_PREFIX,
-    SCROLL_PREFIX,
     REPLY_SCROLL_PREFIX,
     ANCHOR_PREFIX
   ];
