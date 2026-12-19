@@ -148,3 +148,7 @@ npm run start        # production server
 ## Credits
 
 Free Treehole is inspired by PKU Treehole culture. The implementation also acknowledges ideas and prior art from the open-source projects `xmcp/webhole` and `jimmielin/the-light`.
+
+## Contributors
+
+- **DeepSeek Harness** — AI coding agent: implementation, self-hosted backend migration, frontend refinement, automated tests, and deployment.
