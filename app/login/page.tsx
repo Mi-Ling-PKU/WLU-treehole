@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowLeft, ArrowRight, LogIn, MailCheck, UserPlus } from "lucide-react";
 import type { AuthUser } from "@/lib/auth-types";
 import { ContactDeveloper } from "@/components/ContactDeveloper";
+import { CodeInput } from "@/components/CodeInput";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { setAuthUser } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
@@ -230,19 +231,7 @@ export default function LoginPage() {
                     <label htmlFor="reset-code" className="text-sm font-medium text-ink">
                       {t("验证码")}
                     </label>
-                    <input
-                      id="reset-code"
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      required
-                      pattern="\d{6}"
-                      maxLength={6}
-                      value={code}
-                      onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder={t("6 位数字")}
-                      className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 tracking-[0.35em]"
-                    />
+                    <CodeInput id="reset-code" value={code} onChange={setCode} label={t("验证码")} />
                   </div>
                   <div>
                     <label htmlFor="reset-password" className="text-sm font-medium text-ink">

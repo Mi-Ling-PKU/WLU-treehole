@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MailCheck, Send } from "lucide-react";
+import { CodeInput } from "@/components/CodeInput";
 import { ContactDeveloper } from "@/components/ContactDeveloper";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import type { AuthUser } from "@/lib/auth-types";
@@ -62,19 +63,7 @@ export function EmailReverificationGate({ user }: { user: AuthUser }) {
               <label htmlFor="reverify-code" className="text-sm font-medium text-ink">
                 {t("验证码")}
               </label>
-              <input
-                id="reverify-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                pattern="\d{6}"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder={t("6 位数字")}
-                className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 tracking-[0.35em]"
-              />
+              <CodeInput id="reverify-code" value={code} onChange={setCode} label={t("验证码")} />
             </div>
             <button
               type="submit"

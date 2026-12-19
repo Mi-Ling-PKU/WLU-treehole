@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MailCheck, Send, ShieldCheck } from "lucide-react";
 import { ContactDeveloper } from "@/components/ContactDeveloper";
+import { CodeInput } from "@/components/CodeInput";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { postJson } from "@/lib/api";
 import { setAuthUser } from "@/lib/auth-client";
@@ -115,19 +116,7 @@ export default function ResetPasswordPage() {
               <label htmlFor="account-reset-code" className="text-sm font-medium text-ink">
                 {t("验证码")}
               </label>
-              <input
-                id="account-reset-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                pattern="\d{6}"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder={t("6 位数字")}
-                className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 tracking-[0.35em]"
-              />
+              <CodeInput id="account-reset-code" value={code} onChange={setCode} label={t("验证码")} />
             </div>
             <div>
               <label htmlFor="account-reset-password" className="text-sm font-medium text-ink">
