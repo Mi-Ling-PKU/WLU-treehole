@@ -14,7 +14,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
 import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
-import { historyEntryKey, readScrollPosition, saveScrollPosition } from "@/lib/navigation";
+import { historyEntryKey, readReturnAnchor, scrollToPostAnchor } from "@/lib/navigation";
 import type { CommentView, PostDetail } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
 
@@ -48,7 +48,7 @@ export function PostDetailPanel({
   const [replySort, setReplySort] = useState<"asc" | "desc">("asc");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const restoredScrollForRef = useRef<string | null>(null);
+  const restoredAnchorEntryRef = useRef<string | null>(null);
 
   const loadDetail = useCallback(async (options?: { silent?: boolean }) => {
     if (!postId) {
@@ -83,26 +83,19 @@ export function PostDetailPanel({
   }, [initialReplyOpen, loadDetail]);
 
   useEffect(() => {
-    if (!detail || !postId || !user || restoredScrollForRef.current === postId) {
+    if (!detail || !postId || !user) {
       return;
     }
-    restoredScrollForRef.current = postId;
-    const saved = readScrollPosition(user.id, historyEntryKey());
-    if (saved !== null) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.scrollTo(0, saved));
-      });
+    const entryKey = historyEntryKey();
+    if (restoredAnchorEntryRef.current === entryKey) {
+      return;
+    }
+    restoredAnchorEntryRef.current = entryKey;
+    const anchor = readReturnAnchor(user.id);
+    if (!anchor || !scrollToPostAnchor(anchor)) {
+      window.scrollTo(0, 0);
     }
   }, [detail, postId, user]);
-
-  useEffect(() => {
-    if (!postId || !user) {
-      return;
-    }
-    const onScroll = () => saveScrollPosition(user.id, historyEntryKey());
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [postId, user]);
 
   async function refreshAll() {
     await loadDetail({ silent: true });
@@ -227,6 +220,7 @@ export function PostDetailPanel({
         className="whitespace-pre-wrap text-base leading-7 text-ink"
         withOrigin={withOrigin}
         allowedReferenceNos={replyingTo.references.map((reference) => reference.public_no)}
+        sourcePostId={detail?.post.id}
       />
     </article>
   ) : detail ? (
@@ -241,6 +235,7 @@ export function PostDetailPanel({
         className="whitespace-pre-wrap text-base leading-7 text-ink"
         withOrigin={withOrigin}
         allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
+        sourcePostId={detail.post.id}
       />
     </article>
   ) : null;
@@ -272,6 +267,7 @@ export function PostDetailPanel({
   return (
     <section className="space-y-5">
       <article
+        data-post-id={detail.post.id}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
             return;
@@ -297,7 +293,12 @@ export function PostDetailPanel({
             ) : null}
           </div>
         </div>
-        <PostReferences references={detail.post.references} currentPublicNo={detail.post.public_no} withOrigin={withOrigin} />
+        <PostReferences
+          references={detail.post.references}
+          currentPublicNo={detail.post.public_no}
+          withOrigin={withOrigin}
+          sourcePostId={detail.post.id}
+        />
         <div
           role="button"
           tabIndex={0}
@@ -316,6 +317,7 @@ export function PostDetailPanel({
             stopPropagation
             withOrigin={withOrigin}
             allowedReferenceNos={detail.post.references.map((reference) => reference.public_no)}
+            sourcePostId={detail.post.id}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">

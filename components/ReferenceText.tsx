@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { isReferenceNumber } from "@/lib/references";
-import { historyEntryKey, rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
+import { rememberReturnOrigin, saveReturnAnchor } from "@/lib/navigation";
 import { getCachedAuthUser } from "@/lib/auth-client";
 
 export function ReferenceText({
@@ -11,7 +11,8 @@ export function ReferenceText({
   className,
   stopPropagation = false,
   withOrigin = true,
-  allowedReferenceNos
+  allowedReferenceNos,
+  sourcePostId
 }: {
   content: string;
   currentPublicNo: number;
@@ -19,6 +20,7 @@ export function ReferenceText({
   stopPropagation?: boolean;
   withOrigin?: boolean;
   allowedReferenceNos?: number[];
+  sourcePostId?: string;
 }) {
   const parts = content.split(/(\d+)/g);
 
@@ -43,9 +45,11 @@ export function ReferenceText({
               if (stopPropagation) {
                 event.stopPropagation();
               }
+              if (sourcePostId) {
+                saveReturnAnchor(getCachedAuthUser()?.id ?? "", sourcePostId);
+              }
               if (withOrigin) {
                 const userId = getCachedAuthUser()?.id ?? "";
-                saveScrollPosition(userId, historyEntryKey());
                 rememberReturnOrigin(userId, `/post/${value}`, {
                   href: `/post/${currentPublicNo}`,
                   labelKey: "返回#{number}",

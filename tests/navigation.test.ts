@@ -37,11 +37,13 @@ import {
   clearNavigationCache,
   readBoardSnapshot,
   readMessagesSnapshot,
+  readReturnAnchor,
   readReturnOrigin,
   readScrollPosition,
   rememberReturnOrigin,
   saveBoardSnapshot,
   saveMessagesSnapshot,
+  saveReturnAnchor,
   saveScrollPosition
 } from "@/lib/navigation";
 
@@ -51,8 +53,7 @@ test("navigation snapshots are isolated by user id", () => {
     query: "引用",
     activeQuery: "引用",
     searchScope: "all",
-    posts: [{ id: "p1" }] as never,
-    scrollY: 420
+    posts: [{ id: "p1" }] as never
   });
   saveMessagesSnapshot("alice", [], 80);
   saveScrollPosition("alice", "board:all", 420);
@@ -68,14 +69,22 @@ test("navigation snapshots are isolated by user id", () => {
   assert.ok(storage.length > 0);
 });
 
+test("return anchors are scoped to the user and current history entry", () => {
+  storage.clear();
+  saveReturnAnchor("alice", "post-1");
+  assert.equal(readReturnAnchor("alice"), "post-1");
+  assert.equal(readReturnAnchor("bob"), null);
+  clearNavigationCache();
+  assert.equal(readReturnAnchor("alice"), null);
+});
+
 test("clearNavigationCache removes user navigation data but keeps drafts", () => {
   storage.clear();
   saveBoardSnapshot("alice", "favorites", {
     query: "",
     activeQuery: "",
     searchScope: "all",
-    posts: [],
-    scrollY: 0
+    posts: []
   });
   saveMessagesSnapshot("alice", [], 0);
   saveScrollPosition("alice", "messages", 10);

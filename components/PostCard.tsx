@@ -129,6 +129,7 @@ export function PostCard({
   return (
     <div>
       <article
+        data-post-id={post.id}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
             return;
@@ -154,7 +155,12 @@ export function PostCard({
             {formatter.format(new Date(post.created_at))}
           </span>
         </div>
-        <PostReferences references={post.references} currentPublicNo={post.public_no} withOrigin={false} />
+        <PostReferences
+          references={post.references}
+          currentPublicNo={post.public_no}
+          withOrigin={false}
+          sourcePostId={post.id}
+        />
         <ReferenceText
           content={post.content}
           currentPublicNo={post.public_no}
@@ -162,6 +168,7 @@ export function PostCard({
           stopPropagation
           withOrigin={false}
           allowedReferenceNos={post.references.map((reference) => reference.public_no)}
+          sourcePostId={post.id}
         />
       </div>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">

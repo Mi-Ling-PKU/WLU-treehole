@@ -16,7 +16,7 @@ export function SiteHeader() {
           </Link>
         </div>
       </header>
-      <div className="sticky top-0 z-40 border-b border-ink/10 bg-paper/85 text-ink backdrop-blur-md dark:border-white/10 dark:text-white">
+      <div data-site-nav className="sticky top-0 z-40 border-b border-ink/10 bg-paper/85 text-ink backdrop-blur-md dark:border-white/10 dark:text-white">
         <div className="mx-auto flex h-12 max-w-3xl items-center px-4 sm:px-6">
           <HeaderNav />
         </div>

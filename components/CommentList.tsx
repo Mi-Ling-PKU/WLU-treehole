@@ -103,6 +103,7 @@ export function CommentList({
               stopPropagation
               withOrigin={withOrigin}
               allowedReferenceNos={comment.references.map((reference) => reference.public_no)}
+              sourcePostId={postId}
             />
           </div>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-ink/10 pt-3">

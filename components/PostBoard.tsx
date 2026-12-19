@@ -12,12 +12,12 @@ import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import {
-  boardScrollKey,
   readBoardSnapshot,
-  readScrollPosition,
+  readReturnAnchor,
   rememberReturnOrigin,
   saveBoardSnapshot,
-  saveScrollPosition
+  saveReturnAnchor,
+  scrollToPostAnchor
 } from "@/lib/navigation";
 import type { PostSummary } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
@@ -57,7 +57,7 @@ export function PostBoard({
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [scrollTarget, setScrollTarget] = useState<number | null>(null);
+  const [restoreRequest, setRestoreRequest] = useState<{ postId: string | null } | null>(null);
   const initializedKeyRef = useRef<string | null>(null);
   const fetchSequenceRef = useRef(0);
   const pullRef = useRef({ startY: null as number | null, distance: 0 });
@@ -95,12 +95,15 @@ export function PostBoard({
   }, [layout, mode, t]);
 
   useLayoutEffect(() => {
-    if (scrollTarget === null) {
+    if (!hydrated || !restoreRequest || loading) {
       return;
     }
-    window.scrollTo(0, scrollTarget);
-    setScrollTarget(null);
-  }, [scrollTarget]);
+    const found = restoreRequest.postId ? scrollToPostAnchor(restoreRequest.postId) : false;
+    if (!found) {
+      window.scrollTo(0, 0);
+    }
+    setRestoreRequest(null);
+  }, [hydrated, loading, restoreRequest]);
 
   useEffect(() => {
     rotateReplyTonesOnReload();
@@ -109,6 +112,7 @@ export function PostBoard({
       return;
     }
     initializedKeyRef.current = key;
+    const anchor = readReturnAnchor(userId);
     const snapshot = readBoardSnapshot(userId, mode);
     if (snapshot) {
       setQuery(snapshot.query);
@@ -116,11 +120,11 @@ export function PostBoard({
       setSearchScope(snapshot.searchScope);
       setPosts(snapshot.posts);
       setLoading(false);
-      setScrollTarget(readScrollPosition(userId, boardScrollKey(mode)) ?? snapshot.scrollY);
+      setRestoreRequest({ postId: anchor });
       setHydrated(true);
       return;
     }
-    setScrollTarget(0);
+    setRestoreRequest({ postId: anchor });
     setHydrated(true);
     void listPosts(mode, "", "all")
       .then((nextPosts) => setPosts(nextPosts))
@@ -133,15 +137,10 @@ export function PostBoard({
       return;
     }
     const persistSnapshot = () => {
-      saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
+      saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts });
     };
-    const onScroll = () => {
-      saveScrollPosition(userId, boardScrollKey(mode), window.scrollY);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", persistSnapshot);
     return () => {
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", persistSnapshot);
       if (getCachedAuthUser()?.id === userId) {
         persistSnapshot();
@@ -240,8 +239,8 @@ export function PostBoard({
     if (layout === "centered") {
       const target = withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`;
       if (userId) {
-        saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
-        saveScrollPosition(userId, boardScrollKey(mode), window.scrollY);
+        saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts });
+        saveReturnAnchor(userId, post.id);
       }
       rememberReturnOrigin(userId, target, {
         href: mode === "favorites" ? "/favorites" : "/",

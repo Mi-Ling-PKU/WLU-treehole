@@ -13,7 +13,6 @@ export type BoardSnapshot = {
   activeQuery: string;
   searchScope: SearchScope;
   posts: PostSummary[];
-  scrollY: number;
   savedAt: number;
 };
 
@@ -33,6 +32,7 @@ const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
 const SCROLL_PREFIX = "treehole:scroll:";
 const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
+const ANCHOR_PREFIX = "treehole:anchor:";
 
 function storage() {
   if (typeof window === "undefined") {
@@ -140,12 +140,49 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
-export function boardScrollKey(mode: "all" | "favorites") {
-  return `board:${mode}`;
-}
-
 export function messagesScrollKey() {
   return "messages";
+}
+
+export function saveReturnAnchor(userId: string, postId: string) {
+  const store = storage();
+  if (!store) {
+    return;
+  }
+  try {
+    store.setItem(`${ANCHOR_PREFIX}${scope(userId)}:${historyEntryKey()}`, postId);
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function readReturnAnchor(userId: string): string | null {
+  const store = storage();
+  if (!store) {
+    return null;
+  }
+  try {
+    return store.getItem(`${ANCHOR_PREFIX}${scope(userId)}:${historyEntryKey()}`);
+  } catch {
+    return null;
+  }
+}
+
+export function scrollToPostAnchor(postId: string) {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const article = Array.from(document.querySelectorAll<HTMLElement>("[data-post-id]")).find(
+    (element) => element.dataset.postId === postId
+  );
+  if (!article) {
+    return false;
+  }
+  const navigation = document.querySelector<HTMLElement>("[data-site-nav]");
+  const navigationHeight = navigation?.getBoundingClientRect().height ?? 0;
+  const top = article.getBoundingClientRect().top + window.scrollY - navigationHeight - 8;
+  window.scrollTo(0, Math.max(0, top));
+  return true;
 }
 
 export function rememberReturnOrigin(
@@ -252,7 +289,14 @@ export function clearNavigationCache() {
   if (!store) {
     return;
   }
-  const prefixes = [ORIGIN_PREFIX, BOARD_PREFIX, MESSAGES_PREFIX, SCROLL_PREFIX, REPLY_SCROLL_PREFIX];
+  const prefixes = [
+    ORIGIN_PREFIX,
+    BOARD_PREFIX,
+    MESSAGES_PREFIX,
+    SCROLL_PREFIX,
+    REPLY_SCROLL_PREFIX,
+    ANCHOR_PREFIX
+  ];
   try {
     for (let index = store.length - 1; index >= 0; index -= 1) {
       const key = store.key(index);

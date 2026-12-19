@@ -4,18 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
-import { historyEntryKey, rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
+import { rememberReturnOrigin, saveReturnAnchor } from "@/lib/navigation";
 import { getCachedAuthUser } from "@/lib/auth-client";
 import type { PostReference } from "@/lib/types";
 
 export function PostReferences({
   references,
   currentPublicNo,
-  withOrigin = true
+  withOrigin = true,
+  sourcePostId
 }: {
   references?: PostReference[];
   currentPublicNo: number;
   withOrigin?: boolean;
+  sourcePostId?: string;
 }) {
   const [open, setOpen] = useState(false);
   const { t } = useLanguage();
@@ -47,9 +49,11 @@ export function PostReferences({
               href={`/post/${reference.public_no}`}
               onClick={(event) => {
                 event.stopPropagation();
+                if (sourcePostId) {
+                  saveReturnAnchor(getCachedAuthUser()?.id ?? "", sourcePostId);
+                }
                 if (withOrigin) {
                   const userId = getCachedAuthUser()?.id ?? "";
-                  saveScrollPosition(userId, historyEntryKey());
                   rememberReturnOrigin(userId, `/post/${reference.public_no}`, {
                     href: `/post/${currentPublicNo}`,
                     labelKey: "返回#{number}",
