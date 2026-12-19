@@ -117,23 +117,12 @@ export function PostCard({
     if (!strip || !userId) {
       return;
     }
-    let frame = 0;
     const save = () => {
-      if (frame) {
-        return;
-      }
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
-      });
+      saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
     };
     strip.addEventListener("scroll", save, { passive: true });
     return () => {
       strip.removeEventListener("scroll", save);
-      if (frame) {
-        cancelAnimationFrame(frame);
-      }
-      saveReplyScrollPosition(userId, post.id, normalizedSearchQuery, strip.scrollLeft);
     };
   }, [normalizedSearchQuery, post.id, userId]);
 
