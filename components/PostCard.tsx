@@ -51,12 +51,13 @@ export function PostCard({
             {formatter.format(new Date(post.created_at))}
           </span>
         </div>
-        <PostReferences references={post.references} currentPublicNo={post.public_no} />
+        <PostReferences references={post.references} currentPublicNo={post.public_no} withOrigin={false} />
         <ReferenceText
           content={post.content}
           currentPublicNo={post.public_no}
           className="mt-3 line-clamp-5 whitespace-pre-wrap text-base leading-7 text-ink"
           stopPropagation
+          withOrigin={false}
         />
       </div>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">

@@ -17,12 +17,14 @@ export function CommentList({
   comments,
   onReply,
   onDeleted,
-  currentPublicNo
+  currentPublicNo,
+  withOrigin = true
 }: {
   comments: CommentView[];
   onReply: (comment: CommentView) => void;
   onDeleted?: () => void;
   currentPublicNo: number;
+  withOrigin?: boolean;
 }) {
   return (
     <div className="space-y-3">
@@ -74,6 +76,7 @@ export function CommentList({
               currentPublicNo={currentPublicNo}
               className="whitespace-pre-wrap text-base leading-7 text-ink"
               stopPropagation
+              withOrigin={withOrigin}
             />
           </div>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-ink/10 pt-3">

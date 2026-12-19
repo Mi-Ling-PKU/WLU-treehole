@@ -7,10 +7,12 @@ import type { PostReference } from "@/lib/types";
 
 export function PostReferences({
   references,
-  currentPublicNo
+  currentPublicNo,
+  withOrigin = true
 }: {
   references?: PostReference[];
   currentPublicNo: number;
+  withOrigin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -38,7 +40,7 @@ export function PostReferences({
           {references.map((reference, index) => (
             <Link
               key={reference.public_no}
-              href={`/post/${reference.public_no}?from=${currentPublicNo}`}
+              href={withOrigin ? `/post/${reference.public_no}?from=${currentPublicNo}` : `/post/${reference.public_no}`}
               onClick={(event) => event.stopPropagation()}
               className={`group block rounded-sm ${index > 0 ? "border-t border-ink/10 pt-2" : ""}`}
             >

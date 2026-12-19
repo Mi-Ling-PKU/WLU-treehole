@@ -7,12 +7,14 @@ export function ReferenceText({
   content,
   currentPublicNo,
   className,
-  stopPropagation = false
+  stopPropagation = false,
+  withOrigin = true
 }: {
   content: string;
   currentPublicNo: number;
   className?: string;
   stopPropagation?: boolean;
+  withOrigin?: boolean;
 }) {
   const parts = content.split(/(\d+)/g);
 
@@ -29,7 +31,7 @@ export function ReferenceText({
         return (
           <Link
             key={`${part}-${index}`}
-            href={`/post/${value}?from=${currentPublicNo}`}
+            href={withOrigin ? `/post/${value}?from=${currentPublicNo}` : `/post/${value}`}
             onClick={(event) => {
               if (stopPropagation) {
                 event.stopPropagation();

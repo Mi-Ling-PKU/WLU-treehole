@@ -26,12 +26,14 @@ export function PostDetailPanel({
   postId,
   initialReplyOpen = false,
   onClose,
-  onChanged
+  onChanged,
+  withOrigin = true
 }: {
   postId: string | null;
   initialReplyOpen?: boolean;
   onClose?: () => void;
   onChanged?: () => void;
+  withOrigin?: boolean;
 }) {
   const [detail, setDetail] = useState<PostDetail | null>(null);
   const [replyingTo, setReplyingTo] = useState<CommentView | null>(null);
@@ -101,6 +103,7 @@ export function PostDetailPanel({
         content={replyingTo.content}
         currentPublicNo={detail?.post.public_no ?? 0}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
+        withOrigin={withOrigin}
       />
     </article>
   ) : detail ? (
@@ -113,6 +116,7 @@ export function PostDetailPanel({
         content={detail.post.content}
         currentPublicNo={detail.post.public_no}
         className="whitespace-pre-wrap text-base leading-7 text-ink"
+        withOrigin={withOrigin}
       />
     </article>
   ) : null;
@@ -162,7 +166,7 @@ export function PostDetailPanel({
             ) : null}
           </div>
         </div>
-        <PostReferences references={detail.post.references} currentPublicNo={detail.post.public_no} />
+        <PostReferences references={detail.post.references} currentPublicNo={detail.post.public_no} withOrigin={withOrigin} />
         <div
           role="button"
           tabIndex={0}
@@ -180,6 +184,7 @@ export function PostDetailPanel({
             currentPublicNo={detail.post.public_no}
             className="whitespace-pre-wrap text-base leading-7 text-ink"
             stopPropagation
+            withOrigin={withOrigin}
           />
         </div>
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">
@@ -253,6 +258,7 @@ export function PostDetailPanel({
           currentPublicNo={detail.post.public_no}
           onReply={openCommentReply}
           onDeleted={refreshAll}
+          withOrigin={withOrigin}
         />
       </section>
     </section>

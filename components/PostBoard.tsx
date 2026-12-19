@@ -101,6 +101,7 @@ export function PostBoard({
           initialReplyOpen={detailReplyOpen}
           onClose={() => setSelectedId(null)}
           onChanged={loadPosts}
+          withOrigin={false}
         />
       </main>
     );
@@ -225,7 +226,7 @@ export function PostBoard({
 
       {layout === "split" ? (
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <PostDetailPanel postId={selectedId} onClose={() => setSelectedId(null)} onChanged={loadPosts} />
+          <PostDetailPanel postId={selectedId} onClose={() => setSelectedId(null)} onChanged={loadPosts} withOrigin={false} />
         </aside>
       ) : null}
     </main>
