@@ -41,6 +41,7 @@ const en: Record<string, string> = {
   "验证并继续": "Verify and continue",
   "联系开发者": "Contact developer",
   "用户须知": "User Notice",
+  "页面不存在": "Page not found",
   "验证邮箱": "Verify email",
   "仅限 @westlake.edu.cn 邮箱，邮箱不会公开。": "For @westlake.edu.cn emails only. Your email is never shown publicly.",
   "验证码已发送，10 分钟内有效。": "Code sent. It expires in 10 minutes.",

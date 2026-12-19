@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { MailCheck, Send } from "lucide-react";
+import { ContactDeveloper } from "@/components/ContactDeveloper";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import type { AuthUser } from "@/lib/auth-types";
 import { setAuthUser, signOut } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
@@ -102,6 +104,8 @@ export function EmailReverificationGate({ user }: { user: AuthUser }) {
             {t("退出")}
           </button>
         </div>
+        <LanguageSwitch className="mt-4 border-t border-ink/10 pt-4" onChange={() => setStatus(null)} />
+        <ContactDeveloper className="mt-2" />
       </section>
     </main>
   );

@@ -15,7 +15,15 @@ export function AuthGate({ children }: {
   const { t } = useLanguage();
 
   if (loading) {
-    return <div className="rounded-md border border-ink/10 bg-panel/90 p-4 text-sm text-ink/60">{t("加载中...")}</div>;
+    return (
+      <main className="mx-auto max-w-md px-4 py-4 sm:px-6">
+        <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
+          <p className="text-sm text-ink/60">{t("加载中...")}</p>
+          <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />
+          <ContactDeveloper className="mt-2" />
+        </section>
+      </main>
+    );
   }
 
   if (!user) {

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MailCheck, Send, ShieldCheck } from "lucide-react";
+import { ContactDeveloper } from "@/components/ContactDeveloper";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { postJson } from "@/lib/api";
 import { setAuthUser } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/i18n";
@@ -67,13 +69,23 @@ export default function ResetPasswordPage() {
           >
             {t("返回登录")}
           </Link>
+          <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />
+          <ContactDeveloper className="mt-2" />
         </section>
       </main>
     );
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-md px-4 py-8 text-sm text-ink/60">{t("加载中...")}</div>;
+    return (
+      <main className="mx-auto max-w-md px-4 py-8 sm:px-6">
+        <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
+          <p className="text-sm text-ink/60">{t("加载中...")}</p>
+          <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />
+          <ContactDeveloper className="mt-2" />
+        </section>
+      </main>
+    );
   }
 
   if (!user) {
@@ -84,6 +96,8 @@ export default function ResetPasswordPage() {
           <Link href="/login" className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90">
             {t("登录")}
           </Link>
+          <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" />
+          <ContactDeveloper className="mt-2" />
         </section>
       </main>
     );
@@ -170,6 +184,8 @@ export default function ResetPasswordPage() {
             </Link>
           </div>
         ) : null}
+        <LanguageSwitch className="mt-5 border-t border-ink/10 pt-4" onChange={() => setStatus(null)} />
+        <ContactDeveloper className="mt-2" />
       </section>
     </main>
   );
