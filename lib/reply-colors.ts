@@ -9,7 +9,7 @@ const REPLY_TONES = [
   "reply-tone-7"
 ];
 
-export const OP_AUTHOR_TONE = "bg-mist text-moss";
+export const OP_AUTHOR_TONE = "bg-mist text-ink";
 
 const TONE_EPOCH_KEY = "treehole:reply-tone-epoch";
 let reloadRotationPending = false;

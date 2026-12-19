@@ -215,7 +215,7 @@ export function PostDetailPanel({
   const replyPreview = replyingTo ? (
     <article className="rounded-md border border-ink/10 bg-paper p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t(replyingTo.author_name)}</span>
+        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-ink">{t(replyingTo.author_name)}</span>
         <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{replyingTo.sequence}</span>
       </div>
       <ReferenceText
@@ -228,7 +228,7 @@ export function PostDetailPanel({
   ) : detail ? (
     <article className="rounded-md border border-ink/10 bg-paper p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t("洞主")}</span>
+        <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-ink">{t("洞主")}</span>
         <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{detail.post.public_no}</span>
       </div>
       <ReferenceText
@@ -277,7 +277,7 @@ export function PostDetailPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t("洞主")}</span>
+            <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-ink">{t("洞主")}</span>
             <h1 className="text-lg font-semibold text-moss">#{detail.post.public_no}</h1>
             {detail.post.status === "folded" ? (
               <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>

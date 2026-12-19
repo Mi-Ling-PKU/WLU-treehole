@@ -288,7 +288,7 @@ export function HeaderSettings() {
                 type="button"
                 onClick={() => chooseTheme("light")}
                 className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-medium ${
-                  theme === "light" ? "border-moss bg-moss text-onmoss" : "border-ink/10 hover:bg-mist"
+                  theme === "light" ? "border-moss/50 bg-moss/[0.12] text-moss" : "border-ink/10 hover:bg-mist"
                 }`}
               >
                 <Sun size={15} aria-hidden="true" />
@@ -298,7 +298,7 @@ export function HeaderSettings() {
                 type="button"
                 onClick={() => chooseTheme("dark")}
                 className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-medium ${
-                  theme === "dark" ? "border-moss bg-moss text-onmoss" : "border-ink/10 hover:bg-mist"
+                  theme === "dark" ? "border-moss/50 bg-moss/[0.12] text-moss" : "border-ink/10 hover:bg-mist"
                 }`}
               >
                 <Moon size={15} aria-hidden="true" />

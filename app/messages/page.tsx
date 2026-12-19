@@ -200,7 +200,7 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => openMessage(message)}
-                    className="rounded-md bg-moss px-3 py-2 text-xs font-semibold text-onmoss hover:bg-moss/90"
+                    className="rounded-md bg-moss/[0.12] px-3 py-2 text-xs font-semibold text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
                   >
                     {t("查看树洞")}
                   </button>

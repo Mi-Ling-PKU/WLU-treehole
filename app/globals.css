@@ -110,7 +110,7 @@ textarea {
 }
 
 .reply-tone-label {
-  color: rgb(var(--reply-tone-fg));
+  color: rgb(var(--color-ink));
 }
 
 .reply-fade-right {
