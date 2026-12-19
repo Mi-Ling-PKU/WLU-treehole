@@ -234,7 +234,7 @@ export function PostDetailPanel({
   }
 
   async function handlePostDeleted() {
-    publishPostRemoval(postId);
+    publishPostRemoval(detail?.post.id ?? postId);
     onPostDeleted?.();
   }
 
