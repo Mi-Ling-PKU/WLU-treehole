@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Mail, MailOpen, RotateCcw } from "lucide-react";
+import { Check, Mail, MailOpen, RotateCcw } from "lucide-react";
 import { AuthGate } from "@/components/AuthGate";
 import { EmptyState } from "@/components/EmptyState";
 import { listMessages, markAllMessagesRead, markMessageRead, markMessageUnread } from "@/lib/data";
@@ -155,11 +154,6 @@ export default function MessagesPage() {
   return (
     <AuthGate>
       <main className="mx-auto max-w-3xl px-4 py-4 sm:px-6">
-        <Link href="/" className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
-          <ArrowLeft size={16} aria-hidden="true" />
-          {t("返回广场")}
-        </Link>
-
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-ink">{t("消息")}</h1>
