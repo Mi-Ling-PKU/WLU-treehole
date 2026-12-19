@@ -114,18 +114,18 @@ textarea {
 }
 
 .reply-fade-right {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1rem), transparent);
 }
 
 .reply-fade-left {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
-  mask-image: linear-gradient(to right, transparent, #000 2rem);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem);
+  mask-image: linear-gradient(to right, transparent, #000 1rem);
 }
 
 .reply-fade-both {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
 }
 
 .reply-strip {
