@@ -40,6 +40,16 @@ CREATE TABLE IF NOT EXISTS email_verification_codes (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS posts (
   id TEXT PRIMARY KEY,
   public_no INTEGER NOT NULL UNIQUE,
@@ -140,6 +150,7 @@ CREATE INDEX IF NOT EXISTS messages_user_created_idx ON messages(user_id, create
 CREATE INDEX IF NOT EXISTS bans_user_until_idx ON bans(user_id, "until" DESC);
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS email_codes_user_idx ON email_verification_codes(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS password_reset_codes_user_idx ON password_reset_codes(user_id, created_at DESC);
 `;
 
 type DatabaseGlobal = typeof globalThis & { __treeholeDb?: DatabaseSync };

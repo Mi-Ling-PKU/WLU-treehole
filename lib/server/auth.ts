@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import type { AuthUser } from "@/lib/auth-types";
 import { addDaysIso, getDb, isUniqueConstraintError, nowIso, transaction } from "./db";
 import { Errors } from "./errors";
-import { sendVerificationMail } from "./mailer";
+import { sendPasswordResetMail, sendReverificationMail, sendVerificationMail } from "./mailer";
 import { consumeRateLimit } from "./rate-limit";
 
 const SCRYPT_N = 16384;
@@ -26,6 +26,7 @@ function scryptAsync(password: crypto.BinaryLike, salt: crypto.BinaryLike, keyle
 export const SESSION_COOKIE = "treehole_session";
 export const SESSION_TTL_DAYS = 30;
 export const VERIFICATION_CODE_TTL_MINUTES = 10;
+export const EMAIL_REVERIFICATION_DAYS = 90;
 const MAX_VERIFICATION_ATTEMPTS = 5;
 
 type UserRow = {
@@ -120,13 +121,20 @@ function hashSessionToken(token: string) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-function hashVerificationCode(userId: string, code: string) {
-  return crypto.createHmac("sha256", verificationSecret()).update(`${userId}:${code}`).digest("hex");
+function hashCode(purpose: "verify" | "reset", userId: string, code: string) {
+  return crypto.createHmac("sha256", verificationSecret()).update(`${purpose}:${userId}:${code}`).digest("hex");
+}
+
+export function needsEmailReverification(row: Pick<UserRow, "email_verified_at">) {
+  if (!row.email_verified_at) {
+    return false;
+  }
+  return Date.now() - Date.parse(row.email_verified_at) >= EMAIL_REVERIFICATION_DAYS * 24 * 60 * 60 * 1000;
 }
 
 export function toAuthUser(row: UserRow): AuthUser {
   const admin = getDb().prepare("SELECT 1 AS ok FROM admins WHERE user_id = ?").get(row.id);
-  return { id: row.id, email: row.email, isAdmin: Boolean(admin) };
+  return { id: row.id, email: row.email, isAdmin: Boolean(admin), needsEmailReverification: needsEmailReverification(row) };
 }
 
 function maybeGrantAdmin(userId: string, email: string) {
@@ -186,7 +194,7 @@ function issueVerificationCode(userId: string, email: string) {
   db.prepare("UPDATE email_verification_codes SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL").run(now, userId);
   db.prepare(
     "INSERT INTO email_verification_codes(user_id, code_hash, expires_at, attempts, created_at) VALUES(?, ?, ?, 0, ?)"
-  ).run(userId, hashVerificationCode(userId, code), expiresAt, now);
+  ).run(userId, hashCode("verify", userId, code), expiresAt, now);
   return { code, expiresAt };
 }
 
@@ -285,7 +293,7 @@ export function verifyEmailCode(input: { email: unknown; code: unknown; clientKe
   db.prepare("UPDATE email_verification_codes SET attempts = ? WHERE id = ?").run(attempts, record.id);
 
   const expected = Buffer.from(record.code_hash, "hex");
-  const supplied = Buffer.from(hashVerificationCode(user.id, code), "hex");
+  const supplied = Buffer.from(hashCode("verify", user.id, code), "hex");
   if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
     throw Errors.invalidVerificationCode();
   }
@@ -325,4 +333,141 @@ export async function loginWithPassword(input: { email: unknown; password: unkno
   maybeGrantAdmin(user.id, user.email);
   const token = createSession(user.id);
   return { user: toAuthUser(user), token };
+}
+
+function issuePasswordResetCode(userId: string) {
+  const db = getDb();
+  const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
+  const now = nowIso();
+  const expiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_MINUTES * 60 * 1000).toISOString();
+  db.prepare("UPDATE password_reset_codes SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL").run(now, userId);
+  db.prepare(
+    "INSERT INTO password_reset_codes(user_id, code_hash, expires_at, attempts, created_at) VALUES(?, ?, ?, 0, ?)"
+  ).run(userId, hashCode("reset", userId, code), expiresAt, now);
+  return code;
+}
+
+export async function requestPasswordReset(input: { email: unknown; language?: unknown; clientKey?: string }) {
+  const email = normalizeAndValidateEmail(input.email);
+  const clientKey = input.clientKey || "local";
+  consumeRateLimit(`forgot:ip:${clientKey}`, 20, 15 * 60 * 1000);
+  consumeRateLimit(`forgot:email:${email}`, 5, 15 * 60 * 1000);
+  const db = getDb();
+  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as UserRow | undefined;
+  if (!user || !user.email_verified_at || user.deleted_at) {
+    return { ok: true };
+  }
+  consumeRateLimit(`forgot:user:${user.id}`, 3, 15 * 60 * 1000);
+  consumeRateLimit(`forgot:cooldown:${user.id}`, 1, 45 * 1000);
+  const language = normalizeLanguage(input.language, normalizeLanguage(user.language));
+  const code = issuePasswordResetCode(user.id);
+  await sendPasswordResetMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES, language });
+  return { ok: true };
+}
+
+export async function resetPasswordWithCode(input: { email: unknown; code: unknown; password: unknown; clientKey?: string }) {
+  const email = normalizeAndValidateEmail(input.email);
+  const password = validatePassword(input.password);
+  const code = typeof input.code === "string" ? input.code.trim() : "";
+  const clientKey = input.clientKey || "local";
+  consumeRateLimit(`reset:ip:${clientKey}`, 30, 15 * 60 * 1000);
+  consumeRateLimit(`reset:email:${email}`, 10, 15 * 60 * 1000);
+  if (!/^\d{6}$/.test(code)) {
+    throw Errors.invalidVerificationCode();
+  }
+  const db = getDb();
+  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email) as UserRow | undefined;
+  if (!user || !user.email_verified_at || user.deleted_at) {
+    throw Errors.invalidVerificationCode();
+  }
+  const record = db
+    .prepare("SELECT * FROM password_reset_codes WHERE user_id = ? AND consumed_at IS NULL ORDER BY id DESC LIMIT 1")
+    .get(user.id) as { id: number; code_hash: string; expires_at: string; attempts: number } | undefined;
+  if (!record) {
+    throw Errors.invalidVerificationCode();
+  }
+  const attempts = record.attempts + 1;
+  if (record.expires_at <= nowIso() || attempts > MAX_VERIFICATION_ATTEMPTS) {
+    db.prepare("UPDATE password_reset_codes SET consumed_at = ? WHERE id = ?").run(nowIso(), record.id);
+    throw Errors.invalidVerificationCode();
+  }
+  db.prepare("UPDATE password_reset_codes SET attempts = ? WHERE id = ?").run(attempts, record.id);
+  const expected = Buffer.from(record.code_hash, "hex");
+  const supplied = Buffer.from(hashCode("reset", user.id, code), "hex");
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    throw Errors.invalidVerificationCode();
+  }
+
+  const passwordHash = await hashPassword(password);
+  const now = nowIso();
+  transaction(() => {
+    db.prepare("UPDATE password_reset_codes SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL").run(now, user.id);
+    db.prepare("UPDATE users SET password_hash = ?, email_verified_at = ? WHERE id = ?").run(passwordHash, now, user.id);
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+    db.prepare("INSERT INTO profiles(user_id, created_at) VALUES(?, ?) ON CONFLICT(user_id) DO NOTHING").run(user.id, now);
+  });
+  return { ok: true };
+}
+
+export async function requestEmailReverification(userId: string, clientKey = "local") {
+  const db = getDb();
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow | undefined;
+  if (!user || !user.email_verified_at || user.deleted_at) {
+    throw Errors.authRequired();
+  }
+  if (!needsEmailReverification(user)) {
+    return { ok: true, alreadyVerified: true };
+  }
+  consumeRateLimit(`reverify:ip:${clientKey}`, 20, 15 * 60 * 1000);
+  consumeRateLimit(`reverify:user:${user.id}`, 3, 15 * 60 * 1000);
+  consumeRateLimit(`reverify:cooldown:${user.id}`, 1, 45 * 1000);
+  const { code } = issueVerificationCode(user.id, user.email);
+  await sendReverificationMail({
+    to: user.email,
+    code,
+    expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+    language: normalizeLanguage(user.language)
+  });
+  return { ok: true };
+}
+
+export function confirmEmailReverification(userId: string, rawCode: unknown) {
+  const code = typeof rawCode === "string" ? rawCode.trim() : "";
+  if (!/^\d{6}$/.test(code)) {
+    throw Errors.invalidVerificationCode();
+  }
+  const db = getDb();
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow | undefined;
+  if (!user || !user.email_verified_at || user.deleted_at) {
+    throw Errors.authRequired();
+  }
+  if (!needsEmailReverification(user)) {
+    return { user: toAuthUser(user) };
+  }
+  const record = db
+    .prepare("SELECT * FROM email_verification_codes WHERE user_id = ? AND consumed_at IS NULL ORDER BY id DESC LIMIT 1")
+    .get(user.id) as { id: number; code_hash: string; expires_at: string; attempts: number } | undefined;
+  if (!record) {
+    throw Errors.invalidVerificationCode();
+  }
+  const attempts = record.attempts + 1;
+  if (record.expires_at <= nowIso() || attempts > MAX_VERIFICATION_ATTEMPTS) {
+    db.prepare("UPDATE email_verification_codes SET consumed_at = ? WHERE id = ?").run(nowIso(), record.id);
+    throw Errors.invalidVerificationCode();
+  }
+  db.prepare("UPDATE email_verification_codes SET attempts = ? WHERE id = ?").run(attempts, record.id);
+  const expected = Buffer.from(record.code_hash, "hex");
+  const supplied = Buffer.from(hashCode("verify", user.id, code), "hex");
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    throw Errors.invalidVerificationCode();
+  }
+  const verifiedAt = nowIso();
+  transaction(() => {
+    db.prepare("UPDATE email_verification_codes SET consumed_at = ? WHERE id = ?").run(verifiedAt, record.id);
+    db.prepare("UPDATE users SET email_verified_at = ? WHERE id = ?").run(verifiedAt, user.id);
+    db.prepare("INSERT INTO profiles(user_id, created_at) VALUES(?, ?) ON CONFLICT(user_id) DO NOTHING").run(user.id, verifiedAt);
+    maybeGrantAdmin(user.id, user.email);
+  });
+  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as UserRow;
+  return { user: toAuthUser(updated) };
 }

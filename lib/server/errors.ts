@@ -19,6 +19,8 @@ export const Errors = {
   invalidCredentials: () => new AppError("INVALID_CREDENTIALS", "邮箱或密码不正确。", 401),
   emailNotVerified: () =>
     new AppError("EMAIL_NOT_VERIFIED", "请先完成邮箱验证，再登录。", 403),
+  emailReverificationRequired: () =>
+    new AppError("EMAIL_REVERIFICATION_REQUIRED", "请先重新验证邮箱。", 403),
   emailTaken: () => new AppError("EMAIL_TAKEN", "这个邮箱已经注册过，可以直接登录。", 409),
   invalidEmail: () =>
     new AppError("INVALID_EMAIL", "请填写有效的西湖大学邮箱。", 400),

@@ -9,10 +9,15 @@ process.env.ADMIN_EMAILS = "admin@westlake.edu.cn";
 process.env.APP_SECRET = "test-secret-for-treehole-backend";
 
 import {
+  confirmEmailReverification,
   destroySession,
+  EMAIL_REVERIFICATION_DAYS,
   getSessionUser,
   loginWithPassword,
   registerAccount,
+  requestEmailReverification,
+  requestPasswordReset,
+  resetPasswordWithCode,
   resendVerificationCode,
   verifyEmailCode
 } from "@/lib/server/auth";
@@ -136,6 +141,47 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.equal(saved.language, "en");
     const verified = verifyEmailCode({ email, code: englishMail!.code, clientKey: "test-verify" });
     assert.equal(verified.user.email, email);
+  });
+
+  await t.test("password reset via email code invalidates old password and sessions", async () => {
+    const email = "grace@westlake.edu.cn";
+    const registered = await registerAndVerify(email, "old password 123");
+    await requestPasswordReset({ email, language: "en", clientKey: "test-forgot" });
+    const mail = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "reset").at(-1);
+    assert.ok(mail);
+    assert.match(mail.subject, /password reset code/);
+    assert.match(mail.text, /password reset code/i);
+    await assert.rejects(
+      resetPasswordWithCode({ email, code: mail.code === "000000" ? "111111" : "000000", password: "new password 456", clientKey: "test-reset" }),
+      (error) => expectCode(error, "INVALID_VERIFICATION_CODE")
+    );
+    await resetPasswordWithCode({ email, code: mail.code, password: "new password 456", clientKey: "test-reset" });
+    assert.equal(getSessionUser(registered.token), null);
+    await assert.rejects(loginWithPassword({ email, password: "old password 123", clientKey: "test-login" }), (error) => expectCode(error, "INVALID_CREDENTIALS"));
+    const loggedIn = await loginWithPassword({ email, password: "new password 456", clientKey: "test-login" });
+    assert.equal(loggedIn.user.email, email);
+    assert.equal(loggedIn.user.needsEmailReverification, false);
+  });
+
+  await t.test("stale email verification requires re-verification", async () => {
+    const email = "henry@westlake.edu.cn";
+    const registered = await registerAndVerify(email, "correct horse battery");
+    const staleAt = new Date(Date.now() - (EMAIL_REVERIFICATION_DAYS + 1) * 24 * 60 * 60 * 1000).toISOString();
+    getDb().prepare("UPDATE users SET email_verified_at = ? WHERE id = ?").run(staleAt, registered.user.id);
+    assert.equal(getSessionUser(registered.token)?.needsEmailReverification, true);
+    const staleLogin = await loginWithPassword({ email, password: "correct horse battery", clientKey: "test-login" });
+    assert.equal(staleLogin.user.needsEmailReverification, true);
+    await requestEmailReverification(registered.user.id, "test-reverify");
+    const mail = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "reverify").at(-1);
+    assert.ok(mail);
+    assert.match(mail.subject, /重新验证码/);
+    assert.throws(
+      () => confirmEmailReverification(registered.user.id, mail.code === "000000" ? "111111" : "000000"),
+      (error) => expectCode(error, "INVALID_VERIFICATION_CODE")
+    );
+    const confirmed = confirmEmailReverification(registered.user.id, mail.code);
+    assert.equal(confirmed.user.needsEmailReverification, false);
+    assert.equal(getSessionUser(registered.token)?.needsEmailReverification, false);
   });
 
   let postId = "";
