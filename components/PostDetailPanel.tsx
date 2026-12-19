@@ -391,16 +391,14 @@ export function PostDetailPanel({
           onDeleted={refreshAll}
           withOrigin={withOrigin}
         />
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={openPostReply}
-            className="inline-flex items-center gap-1.5 rounded-md bg-moss/[0.12] px-4 py-2 text-sm font-semibold text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
-          >
-            <MessageSquare size={16} aria-hidden="true" />
-            {t("写回复")}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={openPostReply}
+          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-moss/[0.12] px-4 text-base font-medium text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+        >
+          <MessageSquare size={18} aria-hidden="true" />
+          {t("写回复")}
+        </button>
       </section>
     </section>
   );
