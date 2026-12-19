@@ -46,6 +46,7 @@ export function PostBoard({
   const [hydrated, setHydrated] = useState(false);
   const skipNextLoadRef = useRef(false);
   const scrollYRef = useRef(0);
+  const removedFavoritesRef = useRef(new Map<string, { post: PostSummary; index: number }>());
   const composerOpen = controlledComposerOpen ?? internalComposerOpen;
   const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
 
@@ -144,9 +145,25 @@ export function PostBoard({
   }
 
   function updatePostFavorite(postId: string, favorited: boolean, count: number) {
-    setPosts((current) =>
-      current.map((post) => (post.id === postId ? { ...post, is_favorited: favorited, favorite_count: count } : post))
-    );
+    setPosts((current) => {
+      const index = current.findIndex((post) => post.id === postId);
+      if (mode === "favorites" && activeQuery === "" && !favorited && index >= 0) {
+        removedFavoritesRef.current.set(postId, { post: current[index], index });
+        return current.filter((post) => post.id !== postId);
+      }
+      if (mode === "favorites" && activeQuery === "" && favorited) {
+        const removed = removedFavoritesRef.current.get(postId);
+        if (removed) {
+          removedFavoritesRef.current.delete(postId);
+          const rest = current.filter((post) => post.id !== postId);
+          const next = { ...removed.post, is_favorited: favorited, favorite_count: count };
+          return [...rest.slice(0, removed.index), next, ...rest.slice(removed.index)];
+        }
+      }
+      return current.map((post) =>
+        post.id === postId ? { ...post, is_favorited: favorited, favorite_count: count } : post
+      );
+    });
   }
 
   async function handleCreated() {
