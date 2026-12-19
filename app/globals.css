@@ -12,9 +12,7 @@
   --color-paper: 247 247 250;
   --color-mist: 234 238 246;
   --color-panel: 255 255 255;
-  --background-image:
-    radial-gradient(900px 600px at 12% -10%, rgba(74, 95, 208, 0.12), transparent 62%),
-    radial-gradient(800px 600px at 100% 0%, rgba(207, 124, 152, 0.08), transparent 58%);
+  --background-image: url("/background.jpg") center / cover fixed;
   --shadow-soft: 0 18px 45px rgba(32, 38, 48, 0.08);
   background: rgb(var(--color-paper));
 }
@@ -29,9 +27,6 @@
   --color-paper: 12 16 24;
   --color-mist: 31 39 54;
   --color-panel: 21 26 37;
-  --background-image:
-    radial-gradient(900px 620px at 12% -10%, rgba(138, 169, 255, 0.16), transparent 64%),
-    radial-gradient(760px 560px at 100% 0%, rgba(176, 134, 255, 0.10), transparent 60%);
   --shadow-soft: 0 18px 50px rgba(0, 0, 0, 0.32);
 }
 

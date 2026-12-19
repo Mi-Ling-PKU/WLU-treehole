@@ -16,12 +16,24 @@ const accentOptions: Array<{ value: Exclude<Accent, "custom">; label: string; li
   { value: "slate", label: "石墨", light: "#55616f", dark: "#a7b4c4" }
 ];
 
+type BackgroundPresetId = "ink" | "ocean" | "pine" | "plum" | "warm";
+type SolidBackground = { preset: BackgroundPresetId | "custom"; color: string };
+
+const backgroundOptions: Array<{ id: BackgroundPresetId; label: string; light: string; dark: string }> = [
+  { id: "ink", label: "墨黑", light: "#f5f4f0", dark: "#0e1117" },
+  { id: "ocean", label: "深海", light: "#edf3f9", dark: "#0c1b2b" },
+  { id: "pine", label: "松绿", light: "#eff5f0", dark: "#0f1e1a" },
+  { id: "plum", label: "暮紫", light: "#f5f1f8", dark: "#1a1528" },
+  { id: "warm", label: "暖棕", light: "#f8f2e9", dark: "#211b16" }
+];
+
 export function HeaderSettings() {
   const [open, setOpen] = useState(false);
   const { user } = useAuthUser();
   const [theme, setTheme] = useState<Theme>("dark");
   const [accent, setAccent] = useState<Accent>("blue");
   const [customColor, setCustomColor] = useState("#8aa9ff");
+  const [solidBackground, setSolidBackground] = useState<SolidBackground | null>(null);
   const [hasCustomBackground, setHasCustomBackground] = useState(false);
   const [backgroundStatus, setBackgroundStatus] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -30,13 +42,34 @@ export function HeaderSettings() {
     const savedTheme = window.localStorage.getItem("theme") === "light" ? "light" : "dark";
     const savedAccent = readAccent(window.localStorage.getItem("accent"));
     const savedCustomColor = readColor(window.localStorage.getItem("customAccent"));
+    const savedImage = window.localStorage.getItem("backgroundImage");
+    const savedPreset = window.localStorage.getItem("backgroundPreset");
+    const savedSolidColor = window.localStorage.getItem("backgroundSolid");
+    let savedSolid: SolidBackground | null = null;
+
     applyTheme(savedTheme);
     applyAccent(savedAccent, savedCustomColor);
+
+    if (savedPreset === "custom" && isHexColor(savedSolidColor)) {
+      savedSolid = { preset: "custom", color: savedSolidColor.toLowerCase() };
+      applySolidBackground(savedSolid.color);
+    } else {
+      const preset = backgroundOptions.find((option) => option.id === savedPreset);
+      if (preset) {
+        const color = savedTheme === "dark" ? preset.dark : preset.light;
+        savedSolid = { preset: preset.id, color };
+        window.localStorage.setItem("backgroundSolid", color);
+        applySolidBackground(color);
+      } else if (savedImage) {
+        applyBackground(savedImage);
+      }
+    }
+
     setTheme(savedTheme);
     setAccent(savedAccent);
     setCustomColor(savedCustomColor);
-    setHasCustomBackground(Boolean(window.localStorage.getItem("backgroundImage")));
-
+    setSolidBackground(savedSolid);
+    setHasCustomBackground(Boolean(savedImage || savedSolid));
   }, []);
 
   useEffect(() => {
@@ -62,6 +95,16 @@ export function HeaderSettings() {
     applyTheme(nextTheme);
     setTheme(nextTheme);
     window.localStorage.setItem("theme", nextTheme);
+
+    if (solidBackground && solidBackground.preset !== "custom") {
+      const preset = backgroundOptions.find((option) => option.id === solidBackground.preset);
+      if (preset) {
+        const color = nextTheme === "dark" ? preset.dark : preset.light;
+        applySolidBackground(color);
+        window.localStorage.setItem("backgroundSolid", color);
+        setSolidBackground({ preset: preset.id, color });
+      }
+    }
   }
 
   function chooseAccent(nextAccent: Accent) {
@@ -77,6 +120,36 @@ export function HeaderSettings() {
     applyAccent("custom", color);
     window.localStorage.setItem("accent", "custom");
     window.localStorage.setItem("customAccent", color);
+  }
+
+  function chooseSolidBackground(id: BackgroundPresetId) {
+    const preset = backgroundOptions.find((option) => option.id === id);
+    if (!preset) {
+      return;
+    }
+    const color = theme === "dark" ? preset.dark : preset.light;
+    applySolidBackground(color);
+    window.localStorage.setItem("backgroundPreset", id);
+    window.localStorage.setItem("backgroundSolid", color);
+    window.localStorage.removeItem("backgroundImage");
+    setSolidBackground({ preset: id, color });
+    setHasCustomBackground(true);
+    setBackgroundStatus(null);
+  }
+
+  function chooseCustomBackground(nextColor: string) {
+    const color = isHexColor(nextColor) ? nextColor.toLowerCase() : "#0e1117";
+    const nextTheme: Theme = colorLuminance(color) > 0.4 ? "light" : "dark";
+    applyTheme(nextTheme);
+    setTheme(nextTheme);
+    window.localStorage.setItem("theme", nextTheme);
+    applySolidBackground(color);
+    window.localStorage.setItem("backgroundPreset", "custom");
+    window.localStorage.setItem("backgroundSolid", color);
+    window.localStorage.removeItem("backgroundImage");
+    setSolidBackground({ preset: "custom", color });
+    setHasCustomBackground(true);
+    setBackgroundStatus(null);
   }
 
   function chooseBackground(file: File | undefined) {
@@ -97,8 +170,11 @@ export function HeaderSettings() {
       }
 
       try {
+        window.localStorage.removeItem("backgroundPreset");
+        window.localStorage.removeItem("backgroundSolid");
         window.localStorage.setItem("backgroundImage", reader.result);
         applyBackground(reader.result);
+        setSolidBackground(null);
         setHasCustomBackground(true);
         setBackgroundStatus("背景已更新。");
       } catch {
@@ -111,10 +187,16 @@ export function HeaderSettings() {
 
   function resetBackground() {
     window.localStorage.removeItem("backgroundImage");
+    window.localStorage.removeItem("backgroundPreset");
+    window.localStorage.removeItem("backgroundSolid");
     document.documentElement.style.removeProperty("--background-image");
+    setSolidBackground(null);
     setHasCustomBackground(false);
-    setBackgroundStatus("已恢复默认背景。");
+    setBackgroundStatus("已恢复默认。");
   }
+
+  const customBackgroundColor =
+    solidBackground?.preset === "custom" ? solidBackground.color : theme === "dark" ? "#101827" : "#f4f1ea";
 
   return (
     <div ref={containerRef} className="relative">
@@ -174,23 +256,32 @@ export function HeaderSettings() {
 
             <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">颜色</div>
             <div className="mt-2 grid grid-cols-6 gap-2">
-              {accentOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => chooseAccent(option.value)}
-                  className="group flex flex-col items-center gap-1 rounded-md p-1 hover:bg-mist"
-                  title={option.label}
-                  aria-label={option.label}
-                >
-                  <span className="grid h-7 w-7 place-items-center rounded-full" style={{ backgroundColor: theme === "dark" ? option.dark : option.light }}>
-                    {accent === option.value ? <Check size={15} className="text-white" aria-hidden="true" /> : null}
-                  </span>
-                </button>
-              ))}
+              {accentOptions.map((option) => {
+                const color = theme === "dark" ? option.dark : option.light;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => chooseAccent(option.value)}
+                    className="group flex flex-col items-center gap-1 rounded-md p-1 hover:bg-mist"
+                    title={option.label}
+                    aria-label={option.label}
+                  >
+                    <span className="grid h-7 w-7 place-items-center rounded-full" style={{ backgroundColor: color }}>
+                      {accent === option.value ? (
+                        <Check size={15} color={`rgb(${readableOnColor(color)})`} aria-hidden="true" />
+                      ) : null}
+                    </span>
+                  </button>
+                );
+              })}
               <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title="自定义颜色">
                 <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/15" style={{ backgroundColor: customColor }}>
-                  {accent === "custom" ? <Check size={15} className="text-white" aria-hidden="true" /> : <Plus size={15} className="text-white" aria-hidden="true" />}
+                  {accent === "custom" ? (
+                    <Check size={15} color={`rgb(${readableOnColor(customColor)})`} aria-hidden="true" />
+                  ) : (
+                    <Plus size={15} color={`rgb(${readableOnColor(customColor)})`} aria-hidden="true" />
+                  )}
                 </span>
                 <input
                   type="color"
@@ -203,6 +294,45 @@ export function HeaderSettings() {
             </div>
 
             <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-ink/45">背景</div>
+            <div className="mt-2 grid grid-cols-6 gap-2">
+              {backgroundOptions.map((option) => {
+                const color = theme === "dark" ? option.dark : option.light;
+                const active = solidBackground?.preset === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => chooseSolidBackground(option.id)}
+                    className="group flex flex-col items-center gap-1 rounded-md p-1 hover:bg-mist"
+                    title={`${option.label}纯色`}
+                    aria-label={`${option.label}纯色背景`}
+                  >
+                    <span className="grid h-7 w-7 place-items-center rounded-full border border-ink/15" style={{ backgroundColor: color }}>
+                      {active ? <Check size={15} color={theme === "dark" ? "#f8fafc" : "#1f2937"} aria-hidden="true" /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+              <label className="group flex cursor-pointer flex-col items-center gap-1 rounded-md p-1 hover:bg-mist" title="自定义纯色">
+                <span
+                  className="grid h-7 w-7 place-items-center rounded-full border border-ink/15"
+                  style={{ backgroundColor: customBackgroundColor }}
+                >
+                  {solidBackground?.preset === "custom" ? (
+                    <Check size={15} color={`rgb(${readableOnColor(customBackgroundColor)})`} aria-hidden="true" />
+                  ) : (
+                    <Plus size={15} color={`rgb(${readableOnColor(customBackgroundColor)})`} aria-hidden="true" />
+                  )}
+                </span>
+                <input
+                  type="color"
+                  value={customBackgroundColor}
+                  onChange={(event) => chooseCustomBackground(event.target.value)}
+                  className="sr-only"
+                  aria-label="自定义纯色背景"
+                />
+              </label>
+            </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-ink/10 px-3 py-2 font-medium text-ink/70 hover:bg-mist hover:text-ink">
                 <ImageIcon size={15} aria-hidden="true" />
@@ -243,6 +373,10 @@ function readColor(value: string | null) {
   return value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#8aa9ff";
 }
 
+function isHexColor(value: string | null): value is string {
+  return Boolean(value && /^#[0-9a-f]{6}$/i.test(value));
+}
+
 function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("dark", theme === "dark");
 }
@@ -262,17 +396,24 @@ function applyBackground(background: string) {
   document.documentElement.style.setProperty("--background-image", `url("${background}") center / cover fixed`);
 }
 
+function applySolidBackground(color: string) {
+  document.documentElement.style.setProperty("--background-image", `linear-gradient(${color}, ${color})`);
+}
+
 function hexToRgb(hex: string) {
   const value = hex.replace("#", "");
   return `${parseInt(value.slice(0, 2), 16)} ${parseInt(value.slice(2, 4), 16)} ${parseInt(value.slice(4, 6), 16)}`;
 }
 
-function readableOnColor(hex: string) {
+function colorLuminance(hex: string) {
   const value = hex.replace("#", "");
   const channels = [0, 2, 4].map((offset) => {
     const channel = parseInt(value.slice(offset, offset + 2), 16) / 255;
     return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
-  return luminance > 0.25 ? "11 17 32" : "255 255 255";
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function readableOnColor(hex: string) {
+  return colorLuminance(hex) > 0.25 ? "11 17 32" : "255 255 255";
 }

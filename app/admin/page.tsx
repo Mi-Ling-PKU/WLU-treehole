@@ -69,14 +69,14 @@ export default function AdminPage() {
   return (
     <AuthGate>
       <main className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
-        <Link href="/" className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white">
+        <Link href="/" className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
           <ArrowLeft size={16} aria-hidden="true" />
           返回广场
         </Link>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold text-white">内容审核</h1>
+            <h1 className="text-2xl font-semibold text-ink">内容审核</h1>
           </div>
           {isAdmin ? (
             <button
@@ -90,7 +90,7 @@ export default function AdminPage() {
           ) : null}
         </div>
 
-        {loading ? <p className="text-sm text-white/75">加载中...</p> : null}
+        {loading ? <p className="text-sm text-ink/60">加载中...</p> : null}
         {message ? <p className="mb-4 rounded-md bg-clay/10 p-3 text-sm text-clay">{message}</p> : null}
 
         {!loading && !isAdmin ? (
