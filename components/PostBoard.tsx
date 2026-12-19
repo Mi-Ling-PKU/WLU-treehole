@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Settings2 } from "lucide-react";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
@@ -13,11 +13,9 @@ import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import {
   readBoardSnapshot,
-  readReturnAnchor,
   rememberReturnOrigin,
   saveBoardSnapshot,
   saveReturnAnchor,
-  scrollToPostAnchor
 } from "@/lib/navigation";
 import type { PostSummary } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
@@ -57,7 +55,6 @@ export function PostBoard({
   const [pullDistance, setPullDistance] = useState(0);
   const [pullRefreshing, setPullRefreshing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [restoreRequest, setRestoreRequest] = useState<{ postId: string | null } | null>(null);
   const initializedKeyRef = useRef<string | null>(null);
   const fetchSequenceRef = useRef(0);
   const pullRef = useRef({ startY: null as number | null, distance: 0 });
@@ -94,17 +91,6 @@ export function PostBoard({
     }
   }, [layout, mode, t]);
 
-  useLayoutEffect(() => {
-    if (!hydrated || !restoreRequest || loading) {
-      return;
-    }
-    const found = restoreRequest.postId ? scrollToPostAnchor(restoreRequest.postId) : false;
-    if (!found) {
-      window.scrollTo(0, 0);
-    }
-    setRestoreRequest(null);
-  }, [hydrated, loading, restoreRequest]);
-
   useEffect(() => {
     rotateReplyTonesOnReload();
     const key = `${userId}:${mode}`;
@@ -112,7 +98,6 @@ export function PostBoard({
       return;
     }
     initializedKeyRef.current = key;
-    const anchor = readReturnAnchor(userId);
     const snapshot = readBoardSnapshot(userId, mode);
     if (snapshot) {
       setQuery(snapshot.query);
@@ -120,11 +105,9 @@ export function PostBoard({
       setSearchScope(snapshot.searchScope);
       setPosts(snapshot.posts);
       setLoading(false);
-      setRestoreRequest({ postId: anchor });
       setHydrated(true);
       return;
     }
-    setRestoreRequest({ postId: anchor });
     setHydrated(true);
     void listPosts(mode, "", "all")
       .then((nextPosts) => setPosts(nextPosts))

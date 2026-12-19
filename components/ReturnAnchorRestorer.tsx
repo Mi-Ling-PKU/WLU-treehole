@@ -13,15 +13,17 @@ export function ReturnAnchorRestorer() {
     if (!user || (pathname !== "/" && pathname !== "/favorites")) {
       return;
     }
-    const anchor = readReturnAnchor(user.id);
-    if (!anchor) {
-      return;
-    }
-
     let settled = false;
     let observer: MutationObserver | null = null;
     const attempt = () => {
       if (settled) {
+        return;
+      }
+      const anchor = readReturnAnchor(user.id);
+      if (!anchor) {
+        window.scrollTo(0, 0);
+        settled = true;
+        observer?.disconnect();
         return;
       }
       if (scrollToPostAnchor(anchor)) {
