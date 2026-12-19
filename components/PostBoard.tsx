@@ -277,11 +277,11 @@ export function PostBoard({
             <button
               type="button"
               onClick={() => setComposerOpen(true)}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-ink/20 border-b-[3px] border-b-moss bg-panel/70 text-moss transition-colors hover:bg-mist active:bg-mist"
               aria-label={t("发布树洞")}
               title={t("发布树洞")}
             >
-              <Plus size={22} aria-hidden="true" />
+              <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
             </button>
           ) : null}
           <input
