@@ -31,15 +31,16 @@ export function PostCard({
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <article
-      onClick={(event) => {
-        if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
-          return;
-        }
-        onSelect();
-      }}
-      className={`cursor-pointer rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}
-    >
+    <div>
+      <article
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("button, a, input, textarea, select, label")) {
+            return;
+          }
+          onSelect();
+        }}
+        className={`cursor-pointer rounded-md border bg-panel/90 p-4 shadow-soft ${selected ? "border-moss/55" : "border-ink/10"}`}
+      >
       <div
         role="button"
         tabIndex={0}
@@ -66,37 +67,6 @@ export function PostCard({
           withOrigin={false}
         />
       </div>
-      {post.reply_previews?.length ? (
-        <div className="mt-3 w-[68%] max-w-[420px] rounded-md border border-ink/10 bg-mist/20 p-2">
-          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
-            {post.reply_previews.map((reply) => (
-              <button
-                key={reply.id}
-                type="button"
-                onClick={onSelect}
-                aria-label={`${t("查看树洞")} #${post.public_no}`}
-                className="w-52 shrink-0 self-start rounded-md border border-ink/10 bg-panel/80 p-2 text-left transition-colors hover:bg-panel"
-              >
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
-                      reply.author_id,
-                      post.author_id,
-                      reply.author_sequence
-                    )}`}
-                  >
-                    {t(reply.author_name)}
-                  </span>
-                  <span className="shrink-0 text-[11px] text-ink/45">#{reply.sequence}</span>
-                </span>
-                <span className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/80">
-                  {reply.content}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -125,6 +95,40 @@ export function PostCard({
           <ReportButton targetType="post" targetId={post.id} authorId={post.author_id} />
         </div>
       </div>
-    </article>
+      </article>
+      {post.reply_previews?.length ? (
+        <div className="mt-2 w-[68%] max-w-[420px] rounded-md border border-ink/10 bg-mist/20 p-2">
+          <div className="flex flex-nowrap overflow-x-auto pb-1">
+            {post.reply_previews.map((reply, index) => (
+              <button
+                key={reply.id}
+                type="button"
+                onClick={onSelect}
+                aria-label={`${t("查看树洞")} #${post.public_no}`}
+                className={`relative w-52 shrink-0 self-start rounded-md border border-ink/10 bg-panel p-2 text-left transition-colors hover:z-10 hover:bg-mist/60 ${
+                  index > 0 ? "-ml-2" : ""
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
+                      reply.author_id,
+                      post.author_id,
+                      reply.author_sequence
+                    )}`}
+                  >
+                    {t(reply.author_name)}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-ink/45">#{reply.sequence}</span>
+                </span>
+                <span className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/80">
+                  {reply.content}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
