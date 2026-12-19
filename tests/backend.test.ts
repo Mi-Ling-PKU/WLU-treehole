@@ -277,6 +277,20 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.deepEqual(detail?.post.references, thirdSummary?.references);
     assert.deepEqual(listPostsForUser(carol.user.id, "favorites").find((post) => post.id === third.id)?.references, thirdSummary?.references);
 
+    const replyWithReferences = createCommentForUser(bob.user.id, third.id, "回复里也引用 #100001 和 #100000");
+    const nestedReply = createCommentForUser(alice.user.id, third.id, "回复的回复引用 #100001", replyWithReferences.id);
+    const commentDetail = getPostDetailForUser(alice.user.id, "100002");
+    assert.deepEqual(commentDetail?.comments[0].references, [
+      { public_no: 100001, content: "这是第二个树洞，内容会被后续帖子引用。" },
+      { public_no: 100000, content: "今天食堂的新菜怎么样？" }
+    ]);
+    assert.equal(commentDetail?.comments[0].reply_to_content, null);
+    assert.equal(commentDetail?.comments[1].id, nestedReply.id);
+    assert.equal(commentDetail?.comments[1].reply_to_content, "回复里也引用 #100001 和 #100000");
+    assert.deepEqual(commentDetail?.comments[1].references, [
+      { public_no: 100001, content: "这是第二个树洞，内容会被后续帖子引用。" }
+    ]);
+
     deleteOwnContentForUser(carol.user.id, "post", third.id);
     deleteOwnContentForUser(bob.user.id, "post", second.id);
   });

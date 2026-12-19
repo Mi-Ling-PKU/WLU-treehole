@@ -5,7 +5,7 @@ export function isReferenceNumber(value: number, currentPublicNo: number) {
 }
 
 /** Returns referenced treehole numbers in order of first appearance, without duplicates. */
-export function extractReferencedPublicNos(content: string, currentPublicNo: number) {
+export function extractReferencedPublicNos(content: string, currentPublicNo: number, excludePublicNo?: number) {
   const seen = new Set<number>();
   const result: number[] = [];
   for (const part of content.split(/(\d+)/g)) {
@@ -13,7 +13,7 @@ export function extractReferencedPublicNos(content: string, currentPublicNo: num
       continue;
     }
     const value = Number(part);
-    if (value === currentPublicNo || !isReferenceNumber(value, currentPublicNo) || seen.has(value)) {
+    if (value === excludePublicNo || !isReferenceNumber(value, currentPublicNo) || seen.has(value)) {
       continue;
     }
     seen.add(value);

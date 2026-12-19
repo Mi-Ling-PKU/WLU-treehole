@@ -106,7 +106,7 @@ function withReferences(posts: Post[]): PostSummary[] {
   const refsByPost = new Map<string, number[]>();
   const referencedNos = new Set<number>();
   for (const post of posts) {
-    const numbers = extractReferencedPublicNos(post.content, post.public_no);
+    const numbers = extractReferencedPublicNos(post.content, post.public_no, post.public_no);
     refsByPost.set(post.id, numbers);
     for (const number of numbers) {
       referencedNos.add(number);
@@ -243,14 +243,45 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
   const commentsById = new Map(comments.map((comment) => [comment.id, comment]));
   const [postSummary] = withFavoriteState([post], userId);
 
+  const referencedNosByComment = new Map<string, number[]>();
+  const allReferencedNos = new Set<number>();
+  for (const comment of comments) {
+    const numbers = extractReferencedPublicNos(comment.content, post.public_no);
+    referencedNosByComment.set(comment.id, numbers);
+    for (const number of numbers) {
+      allReferencedNos.add(number);
+    }
+  }
+  const referencedContentByNo = new Map<number, string>();
+  if (allReferencedNos.size > 0) {
+    const numbers = Array.from(allReferencedNos);
+    for (let index = 0; index < numbers.length; index += 400) {
+      const chunk = numbers.slice(index, index + 400);
+      const rows = db
+        .prepare(`SELECT public_no, content FROM posts WHERE public_no IN (${placeholders(chunk)}) AND status <> 'deleted'`)
+        .all(...chunk) as Array<{ public_no: number; content: string }>;
+      for (const row of rows) {
+        referencedContentByNo.set(row.public_no, row.content);
+      }
+    }
+  }
+
   const commentViews: CommentView[] = comments.map((comment) => {
     const replied = comment.reply_to_comment_id ? commentsById.get(comment.reply_to_comment_id) : null;
+    const references: PostReference[] = [];
+    for (const publicNo of referencedNosByComment.get(comment.id) ?? []) {
+      const content = referencedContentByNo.get(publicNo);
+      if (content !== undefined) {
+        references.push({ public_no: publicNo, content });
+      }
+    }
     return {
       ...comment,
       author_name: nameByUser.get(comment.author_id) ?? "Unknown",
       reply_to_sequence: replied?.sequence ?? null,
       reply_to_author_name: replied ? nameByUser.get(replied.author_id) ?? null : null,
-      reply_to_content: replied?.content ?? null
+      reply_to_content: replied?.content ?? null,
+      references
     };
   });
 

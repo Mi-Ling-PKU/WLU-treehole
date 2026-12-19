@@ -83,6 +83,7 @@ export type CommentView = Comment & {
   reply_to_sequence: number | null;
   reply_to_author_name: string | null;
   reply_to_content: string | null;
+  references: PostReference[];
 };
 
 export type PostDetail = {

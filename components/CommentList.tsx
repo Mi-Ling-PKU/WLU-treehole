@@ -2,6 +2,7 @@
 
 import { MessageSquareReply } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
+import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
@@ -68,6 +69,7 @@ export function CommentList({
           ) : comment.reply_to_comment_id ? (
             <div className="mt-3 rounded-r-md border-l-2 border-ink/15 bg-mist/30 py-2 pl-3 pr-3 text-sm text-ink/45">{t("引用的回复已删除")}</div>
           ) : null}
+          <PostReferences references={comment.references} currentPublicNo={currentPublicNo} withOrigin={withOrigin} />
           <div
             role="button"
             tabIndex={0}
@@ -78,7 +80,7 @@ export function CommentList({
                 onReply(comment);
               }
             }}
-            className={`${comment.reply_to_comment_id ? "mt-2" : "mt-3"} block w-full cursor-pointer text-left`}
+            className={`${comment.reply_to_comment_id || comment.references?.length ? "mt-2" : "mt-3"} block w-full cursor-pointer text-left`}
           >
             <ReferenceText
               content={comment.content}
