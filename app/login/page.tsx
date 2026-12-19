@@ -20,7 +20,6 @@ export default function LoginPage() {
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [forgotSent, setForgotSent] = useState(false);
   const [signupStep, setSignupStep] = useState<"form" | "notice">("form");
@@ -28,13 +27,11 @@ export default function LoginPage() {
   const [status, setStatus] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const verifying = mode === "signup" && verificationEmail !== null;
-  const showingNotice = mode === "signup" && !verifying && signupStep === "notice";
+  const showingNotice = mode === "signup" && signupStep === "notice";
   const notice = getUserNotice(lang);
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode);
-    setVerificationEmail(null);
     setForgotSent(false);
     setSignupStep("form");
     setAgreed(false);
@@ -45,7 +42,7 @@ export default function LoginPage() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (mode === "signup" && verificationEmail === null && signupStep === "form") {
+    if (mode === "signup" && signupStep === "form") {
       setSignupStep("notice");
       setAgreed(false);
       setStatus(null);
@@ -78,16 +75,11 @@ export default function LoginPage() {
           setCode("");
           setStatus(t("密码已重置，请使用新密码登录。"));
         }
-      } else if (verificationEmail === null) {
-        await postJson("/api/auth/register", { email, password, language: lang });
-        setVerificationEmail(email.trim().toLowerCase());
-        setSignupStep("form");
-        setAgreed(false);
-        setStatus(t("验证码已发送，10 分钟内有效。"));
       } else {
-        const result = await postJson<{ user: AuthUser }>("/api/auth/verify-email", {
-          email: verificationEmail,
-          code
+        const result = await postJson<{ user: AuthUser }>("/api/auth/register", {
+          email,
+          password,
+          language: lang
         });
         setAuthUser(result.user);
         router.push("/");
@@ -95,22 +87,6 @@ export default function LoginPage() {
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : t("暂时无法完成操作，请稍后再试。"));
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  async function resendCode() {
-    if (!verificationEmail) {
-      return;
-    }
-    setSubmitting(true);
-    setStatus(null);
-    try {
-      await postJson("/api/auth/resend-verification", { email: verificationEmail, language: lang });
-      setStatus(t("如果该邮箱等待验证，新的验证码已发送。"));
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : t("暂时无法发送验证码，请稍后再试。"));
     } finally {
       setSubmitting(false);
     }
@@ -137,12 +113,6 @@ export default function LoginPage() {
     setStatus(null);
   }
 
-  function changeVerificationEmail() {
-    setVerificationEmail(null);
-    setCode("");
-    setStatus(null);
-  }
-
   return (
     <main className={`mx-auto ${showingNotice ? "max-w-lg" : "max-w-md"} px-4 py-4 sm:px-6`}>
       <Link href="/" scroll={false} className="mb-4 inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-ink/70 hover:bg-mist hover:text-ink">
@@ -152,21 +122,19 @@ export default function LoginPage() {
 
       <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
         <div className="mb-6">
-          <h1 className="text-xl font-semibold text-ink">{showingNotice ? notice.title : verifying ? t("验证邮箱") : mode === "forgot" ? t("重置密码") : mode === "login" ? t("登录") : t("注册")}</h1>
+          <h1 className="text-xl font-semibold text-ink">{showingNotice ? notice.title : mode === "forgot" ? t("重置密码") : mode === "login" ? t("登录") : t("注册")}</h1>
           {showingNotice ? null : (
             <p className="mt-1 text-sm text-ink/55">
               {mode === "forgot"
                 ? forgotSent
                   ? t("如果该邮箱已注册，验证码已发送。")
                   : t("输入注册邮箱，我们会发送验证码。")
-                : verifying
-                  ? t("验证码已发送至 {email}", { email: verificationEmail ?? "" })
-                  : t("仅限 @westlake.edu.cn 邮箱，邮箱不会公开。")}
+                : t("仅限 @westlake.edu.cn 邮箱，邮箱不会公开。")}
             </p>
           )}
         </div>
 
-        {verifying || showingNotice || mode === "forgot" ? null : (
+        {showingNotice || mode === "forgot" ? null : (
           <div className="mb-5 grid grid-cols-2 rounded-md bg-ink/8 p-1 dark:bg-white/8">
             <button
               type="button"
@@ -327,43 +295,6 @@ export default function LoginPage() {
                   </div>
                 </>
               )}
-            </>
-          ) : verifying ? (
-            <>
-              <div>
-                <label htmlFor="code" className="text-sm font-medium text-ink">
-                  {t("验证码")}
-                </label>
-                <input
-                  id="code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  pattern="\d{6}"
-                  maxLength={6}
-                  value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                  placeholder={t("6 位数字")}
-                  className="focus-ring mt-2 w-full rounded-md border border-ink/15 bg-paper px-3 py-2 tracking-[0.35em]"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90 disabled:opacity-50"
-              >
-                <MailCheck size={16} aria-hidden="true" />
-                {submitting ? t("验证中...") : t("验证")}
-              </button>
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <button type="button" onClick={resendCode} disabled={submitting} className="font-medium text-moss hover:underline disabled:opacity-50">
-                  {t("重新发送")}
-                </button>
-                <button type="button" onClick={changeVerificationEmail} disabled={submitting} className="text-ink/60 hover:text-ink hover:underline disabled:opacity-50">
-                  {t("更换邮箱")}
-                </button>
-              </div>
             </>
           ) : (
             <>

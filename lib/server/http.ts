@@ -42,6 +42,9 @@ export function requireRequestUser(request: NextRequest): AuthUser {
   if (!user) {
     throw Errors.authRequired();
   }
+  if (user.needsEmailVerification) {
+    throw Errors.emailVerificationRequired();
+  }
   if (user.needsEmailReverification) {
     throw Errors.emailReverificationRequired();
   }

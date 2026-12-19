@@ -11,6 +11,7 @@ import { useLanguage } from "@/lib/i18n";
 
 export function EmailReverificationGate({ user }: { user: AuthUser }) {
   const { t } = useLanguage();
+  const firstVerification = user.needsEmailVerification;
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<string | null>(null);
@@ -47,8 +48,12 @@ export function EmailReverificationGate({ user }: { user: AuthUser }) {
   return (
     <main className="mx-auto max-w-md px-4 py-8 sm:px-6">
       <section className="rounded-md border border-ink/10 bg-panel/90 p-6 shadow-soft">
-        <h1 className="text-xl font-semibold text-ink">{t("重新验证邮箱")}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink/60">{t("为了保障账号安全，每 3 个月需要重新验证一次邮箱。")}</p>
+        <h1 className="text-xl font-semibold text-ink">{firstVerification ? t("验证邮箱") : t("重新验证邮箱")}</h1>
+        <p className="mt-2 text-sm leading-6 text-ink/60">
+          {firstVerification
+            ? t("完成邮箱验证后即可进入 W大树洞。")
+            : t("为了保障账号安全，每 3 个月需要重新验证一次邮箱。")}
+        </p>
         <p className="mt-3 text-sm font-medium text-ink">{user.email}</p>
 
         {sent ? (

@@ -134,7 +134,13 @@ export function needsEmailReverification(row: Pick<UserRow, "email_verified_at">
 
 export function toAuthUser(row: UserRow): AuthUser {
   const admin = getDb().prepare("SELECT 1 AS ok FROM admins WHERE user_id = ?").get(row.id);
-  return { id: row.id, email: row.email, isAdmin: Boolean(admin), needsEmailReverification: needsEmailReverification(row) };
+  return {
+    id: row.id,
+    email: row.email,
+    isAdmin: Boolean(admin),
+    needsEmailVerification: !row.email_verified_at,
+    needsEmailReverification: needsEmailReverification(row)
+  };
 }
 
 function maybeGrantAdmin(userId: string, email: string) {
@@ -176,7 +182,7 @@ export function getSessionUser(token: string | undefined | null): AuthUser | nul
     .prepare(
       `SELECT users.* FROM sessions
        JOIN users ON users.id = sessions.user_id
-       WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.deleted_at IS NULL AND users.email_verified_at IS NOT NULL`
+       WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.deleted_at IS NULL`
     )
     .get(tokenHash, nowIso()) as UserRow | undefined;
   if (!row) {
@@ -228,11 +234,9 @@ export async function registerAccount(input: { email: unknown; password: unknown
     }
   }
 
-  consumeRateLimit(`send-code:user:${userId}`, 3, 15 * 60 * 1000);
-  consumeRateLimit(`send-code:cooldown:${userId}`, 1, 45 * 1000);
-  const { code } = issueVerificationCode(userId, email);
-  await sendVerificationMail({ to: email, code, expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES, language });
-  return { ok: true, needsVerification: true };
+  const token = createSession(userId);
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow;
+  return { user: toAuthUser(user), token };
 }
 
 export async function resendVerificationCode(input: { email: unknown; language?: unknown; clientKey?: string }) {
@@ -327,10 +331,9 @@ export async function loginWithPassword(input: { email: unknown; password: unkno
   if (!user || !passwordOk || user.deleted_at) {
     throw Errors.invalidCredentials();
   }
-  if (!user.email_verified_at) {
-    throw Errors.emailNotVerified();
+  if (user.email_verified_at) {
+    maybeGrantAdmin(user.id, user.email);
   }
-  maybeGrantAdmin(user.id, user.email);
   const token = createSession(user.id);
   return { user: toAuthUser(user), token };
 }
@@ -412,22 +415,32 @@ export async function resetPasswordWithCode(input: { email: unknown; code: unkno
 export async function requestEmailReverification(userId: string, clientKey = "local") {
   const db = getDb();
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow | undefined;
-  if (!user || !user.email_verified_at || user.deleted_at) {
+  if (!user || user.deleted_at) {
     throw Errors.authRequired();
   }
-  if (!needsEmailReverification(user)) {
+  const initialVerification = !user.email_verified_at;
+  if (!initialVerification && !needsEmailReverification(user)) {
     return { ok: true, alreadyVerified: true };
   }
   consumeRateLimit(`reverify:ip:${clientKey}`, 20, 15 * 60 * 1000);
   consumeRateLimit(`reverify:user:${user.id}`, 3, 15 * 60 * 1000);
   consumeRateLimit(`reverify:cooldown:${user.id}`, 1, 45 * 1000);
   const { code } = issueVerificationCode(user.id, user.email);
-  await sendReverificationMail({
-    to: user.email,
-    code,
-    expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
-    language: normalizeLanguage(user.language)
-  });
+  if (initialVerification) {
+    await sendVerificationMail({
+      to: user.email,
+      code,
+      expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+      language: normalizeLanguage(user.language)
+    });
+  } else {
+    await sendReverificationMail({
+      to: user.email,
+      code,
+      expiresInMinutes: VERIFICATION_CODE_TTL_MINUTES,
+      language: normalizeLanguage(user.language)
+    });
+  }
   return { ok: true };
 }
 
@@ -438,10 +451,10 @@ export function confirmEmailReverification(userId: string, rawCode: unknown) {
   }
   const db = getDb();
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as UserRow | undefined;
-  if (!user || !user.email_verified_at || user.deleted_at) {
+  if (!user || user.deleted_at) {
     throw Errors.authRequired();
   }
-  if (!needsEmailReverification(user)) {
+  if (user.email_verified_at && !needsEmailReverification(user)) {
     return { user: toAuthUser(user) };
   }
   const record = db

@@ -17,9 +17,7 @@ import {
   registerAccount,
   requestEmailReverification,
   requestPasswordReset,
-  resetPasswordWithCode,
-  resendVerificationCode,
-  verifyEmailCode
+  resetPasswordWithCode
 } from "@/lib/server/auth";
 import { closeDbForTests, getDb } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
@@ -51,10 +49,16 @@ function expectCode(error: unknown, code: string) {
 
 async function registerAndVerify(email: string, password = "correct horse battery") {
   const normalized = email.trim().toLowerCase();
-  await registerAccount({ email, password, clientKey: "test" });
-  const mail = [...getMailOutboxForTests()].reverse().find((item) => item.to === normalized);
+  const registered = await registerAccount({ email, password, clientKey: "test" });
+  assert.equal(registered.user.needsEmailVerification, true);
+  assert.equal(getMailOutboxForTests().filter((item) => item.to === normalized).length, 0);
+  await requestEmailReverification(registered.user.id, "test");
+  const mail = [...getMailOutboxForTests()]
+    .reverse()
+    .find((item) => item.to === normalized && item.kind === "register");
   assert.ok(mail, `verification mail for ${normalized} should exist`);
-  return verifyEmailCode({ email, code: mail.code, clientKey: "test" });
+  const confirmed = confirmEmailReverification(registered.user.id, mail.code);
+  return { user: confirmed.user, token: registered.token };
 }
 
 test("self-hosted backend end-to-end", async (t) => {
@@ -87,25 +91,36 @@ test("self-hosted backend end-to-end", async (t) => {
     );
   });
 
-  await t.test("email verification, duplicate registration and login rules", async () => {
-    await registerAccount({ email: unverified, password: "first password 123", clientKey: "test-register" });
-    const firstMail = [...getMailOutboxForTests()].reverse().find((item) => item.to === unverified);
+  await t.test("registration signs in without sending mail and blocks access until email verification", async () => {
+    const registered = await registerAccount({ email: unverified, password: "first password 123", clientKey: "test-register" });
+    assert.equal(registered.user.needsEmailVerification, true);
+    assert.equal(registered.user.needsEmailReverification, false);
+    assert.equal(getMailOutboxForTests().filter((item) => item.to === unverified).length, 0);
+    assert.equal(getSessionUser(registered.token)?.needsEmailVerification, true);
+    const unverifiedLogin = await loginWithPassword({
+      email: unverified,
+      password: "first password 123",
+      clientKey: "test-login"
+    });
+    assert.equal(unverifiedLogin.user.needsEmailVerification, true);
+    await requestEmailReverification(registered.user.id, "test-verify");
+    const firstMail = [...getMailOutboxForTests()]
+      .reverse()
+      .find((item) => item.to === unverified && item.kind === "register");
     assert.ok(firstMail && /^\d{6}$/.test(firstMail.code));
-    await assert.rejects(
-      loginWithPassword({ email: unverified, password: "first password 123", clientKey: "test-login" }),
-      (error) => expectCode(error, "EMAIL_NOT_VERIFIED")
-    );
     assert.throws(
-      () => verifyEmailCode({ email: unverified, code: firstMail.code === "000000" ? "111111" : "000000", clientKey: "test-verify" }),
+      () => confirmEmailReverification(registered.user.id, firstMail.code === "000000" ? "111111" : "000000"),
       (error) => expectCode(error, "INVALID_VERIFICATION_CODE")
     );
-    const verified = verifyEmailCode({ email: unverified, code: firstMail.code, clientKey: "test-verify" });
+    const verified = confirmEmailReverification(registered.user.id, firstMail.code);
     assert.equal(verified.user.email, unverified);
-    assert.equal(getSessionUser(verified.token)?.id, verified.user.id);
+    assert.equal(verified.user.needsEmailVerification, false);
+    assert.equal(getSessionUser(registered.token)?.needsEmailVerification, false);
     await assert.rejects(loginWithPassword({ email: "nobody@westlake.edu.cn", password: "whatever", clientKey: "test-login" }), (error) => expectCode(error, "INVALID_CREDENTIALS"));
     await assert.rejects(loginWithPassword({ email: unverified, password: "wrong password", clientKey: "test-login" }), (error) => expectCode(error, "INVALID_CREDENTIALS"));
     const loggedIn = await loginWithPassword({ email: "DAVE@westlake.edu.cn", password: "first password 123", clientKey: "test-login" });
     assert.equal(loggedIn.user.id, verified.user.id);
+    assert.equal(loggedIn.user.needsEmailVerification, false);
     assert.equal(getSessionUser(loggedIn.token)?.id, verified.user.id);
     destroySession(loggedIn.token);
     assert.equal(getSessionUser(loggedIn.token), null);
@@ -115,32 +130,41 @@ test("self-hosted backend end-to-end", async (t) => {
     );
   });
 
-  await t.test("resend verification rotates the code and preserves cooldown", async () => {
+  await t.test("requesting a verification code rotates the code and preserves cooldown", async () => {
     const email = "erin@westlake.edu.cn";
-    await registerAccount({ email, password: "correct horse battery", clientKey: "test-resend" });
-    const original = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    const registered = await registerAccount({ email, password: "correct horse battery", clientKey: "test-resend" });
+    assert.equal(getMailOutboxForTests().filter((item) => item.to === email).length, 0);
+    await requestEmailReverification(registered.user.id, "test-resend");
+    const original = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "register").at(-1);
     assert.ok(original);
-    await assert.rejects(resendVerificationCode({ email, clientKey: "test-resend" }), (error) => expectCode(error, "RATE_LIMITED"));
+    await assert.rejects(
+      requestEmailReverification(registered.user.id, "test-resend"),
+      (error) => expectCode(error, "RATE_LIMITED")
+    );
     resetRateLimits();
-    await resendVerificationCode({ email, clientKey: "test-resend" });
-    const replaced = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    await requestEmailReverification(registered.user.id, "test-resend");
+    const replaced = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "register").at(-1);
     assert.ok(replaced);
-    assert.throws(() => verifyEmailCode({ email, code: original.code, clientKey: "test-verify" }), (error) => expectCode(error, "INVALID_VERIFICATION_CODE"));
-    const verified = verifyEmailCode({ email, code: replaced.code, clientKey: "test-verify" });
+    assert.throws(
+      () => confirmEmailReverification(registered.user.id, original.code),
+      (error) => expectCode(error, "INVALID_VERIFICATION_CODE")
+    );
+    const verified = confirmEmailReverification(registered.user.id, replaced.code);
     assert.equal(verified.user.email, email);
   });
 
   await t.test("registration language is stored and localizes the verification email", async () => {
     const email = "frank@westlake.edu.cn";
-    await registerAccount({ email, password: "correct horse battery", language: "en", clientKey: "test-register" });
-    const englishMail = getMailOutboxForTests().filter((item) => item.to === email).at(-1);
+    const registered = await registerAccount({ email, password: "correct horse battery", language: "en", clientKey: "test-register" });
+    await requestEmailReverification(registered.user.id, "test-register");
+    const englishMail = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "register").at(-1);
     assert.equal(englishMail?.language, "en");
     assert.match(englishMail?.subject ?? "", /verification code/);
     assert.match(englishMail?.text ?? "", /Hello,/);
     assert.match(englishMail?.text ?? "", /W-da treehole \(W大树洞\)/);
     const saved = getDb().prepare("SELECT language FROM users WHERE email = ?").get(email) as { language: string };
     assert.equal(saved.language, "en");
-    const verified = verifyEmailCode({ email, code: englishMail!.code, clientKey: "test-verify" });
+    const verified = confirmEmailReverification(registered.user.id, englishMail!.code);
     assert.equal(verified.user.email, email);
   });
 
@@ -172,6 +196,7 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.equal(getSessionUser(registered.token)?.needsEmailReverification, true);
     const staleLogin = await loginWithPassword({ email, password: "correct horse battery", clientKey: "test-login" });
     assert.equal(staleLogin.user.needsEmailReverification, true);
+    resetRateLimits();
     await requestEmailReverification(registered.user.id, "test-reverify");
     const mail = getMailOutboxForTests().filter((item) => item.to === email && item.kind === "reverify").at(-1);
     assert.ok(mail);

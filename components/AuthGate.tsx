@@ -44,7 +44,7 @@ export function AuthGate({ children }: {
     );
   }
 
-  if (user.needsEmailReverification) {
+  if (user.needsEmailVerification || user.needsEmailReverification) {
     return <EmailReverificationGate user={user} />;
   }
 
