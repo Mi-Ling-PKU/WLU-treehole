@@ -4,62 +4,71 @@
 
 :root {
   color-scheme: light;
-  --color-ink: 34 39 46;
-  --color-moss: 93 116 97;
-  --color-clay: 182 106 88;
-  --color-paper: 250 248 243;
-  --color-mist: 237 242 239;
+  --color-ink: 32 38 48;
+  --color-moss: 74 95 208;
+  --color-on-moss: 255 255 255;
+  --color-clay: 176 90 72;
+  --color-on-clay: 255 255 255;
+  --color-paper: 247 247 250;
+  --color-mist: 234 238 246;
   --color-panel: 255 255 255;
-  --background-start: 237 242 239;
-  --background-end: 250 248 243;
-  --background-image: url("/background.jpg") center / cover fixed;
-  --shadow-soft: 0 18px 45px rgba(34, 39, 46, 0.08);
+  --background-image:
+    radial-gradient(900px 600px at 12% -10%, rgba(74, 95, 208, 0.12), transparent 62%),
+    radial-gradient(800px 600px at 100% 0%, rgba(207, 124, 152, 0.08), transparent 58%);
+  --shadow-soft: 0 18px 45px rgba(32, 38, 48, 0.08);
   background: rgb(var(--color-paper));
 }
 
 .dark {
   color-scheme: dark;
-  --color-ink: 233 237 232;
-  --color-moss: 142 177 150;
-  --color-clay: 220 139 118;
-  --color-paper: 18 22 25;
-  --color-mist: 37 45 43;
-  --color-panel: 27 32 36;
-  --background-start: 18 24 27;
-  --background-end: 11 13 16;
-  --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.26);
+  --color-ink: 231 236 243;
+  --color-moss: 138 169 255;
+  --color-on-moss: 11 17 32;
+  --color-clay: 255 148 128;
+  --color-on-clay: 32 12 12;
+  --color-paper: 12 16 24;
+  --color-mist: 31 39 54;
+  --color-panel: 21 26 37;
+  --background-image:
+    radial-gradient(900px 620px at 12% -10%, rgba(138, 169, 255, 0.16), transparent 64%),
+    radial-gradient(760px 560px at 100% 0%, rgba(176, 134, 255, 0.10), transparent 60%);
+  --shadow-soft: 0 18px 50px rgba(0, 0, 0, 0.32);
 }
 
-:root[data-accent="blue"] {
-  --color-moss: 79 111 145;
+:root[data-accent="green"] {
+  --color-moss: 47 122 107;
 }
 
 :root[data-accent="amber"] {
-  --color-moss: 167 111 43;
+  --color-moss: 153 98 24;
 }
 
 :root[data-accent="rose"] {
-  --color-moss: 169 86 112;
+  --color-moss: 173 71 102;
 }
 
 :root[data-accent="slate"] {
-  --color-moss: 100 112 125;
+  --color-moss: 85 97 111;
 }
 
-.dark[data-accent="blue"] {
-  --color-moss: 125 165 211;
+.dark[data-accent="green"] {
+  --color-moss: 127 214 189;
+  --color-on-moss: 10 24 21;
 }
 
 .dark[data-accent="amber"] {
-  --color-moss: 219 156 74;
+  --color-moss: 240 178 90;
+  --color-on-moss: 26 17 4;
 }
 
 .dark[data-accent="rose"] {
-  --color-moss: 219 126 154;
+  --color-moss: 255 155 184;
+  --color-on-moss: 30 10 17;
 }
 
 .dark[data-accent="slate"] {
-  --color-moss: 157 169 181;
+  --color-moss: 167 180 196;
+  --color-on-moss: 14 19 26;
 }
 
 * {
@@ -86,7 +95,7 @@ textarea {
 }
 
 ::selection {
-  background: rgba(182, 106, 88, 0.22);
+  background: rgb(var(--color-clay) / 0.24);
 }
 
 .focus-ring {

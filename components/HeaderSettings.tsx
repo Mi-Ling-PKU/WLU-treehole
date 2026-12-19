@@ -6,22 +6,22 @@ import { signOut } from "@/lib/auth-client";
 import { useAuthUser } from "@/lib/use-auth";
 
 type Theme = "dark" | "light";
-type Accent = "green" | "blue" | "amber" | "rose" | "slate" | "custom";
+type Accent = "blue" | "green" | "amber" | "rose" | "slate" | "custom";
 
 const accentOptions: Array<{ value: Exclude<Accent, "custom">; label: string; light: string; dark: string }> = [
-  { value: "green", label: "绿色", light: "#5d7461", dark: "#8eb196" },
-  { value: "blue", label: "蓝色", light: "#4f6f91", dark: "#7da5d3" },
-  { value: "amber", label: "琥珀", light: "#a76f2b", dark: "#db9c4a" },
-  { value: "rose", label: "玫红", light: "#a95670", dark: "#db7e9a" },
-  { value: "slate", label: "石墨", light: "#64707d", dark: "#9da9b5" }
+  { value: "blue", label: "星蓝", light: "#4a5fd0", dark: "#8aa9ff" },
+  { value: "green", label: "青绿", light: "#2f7a6b", dark: "#7fd6bd" },
+  { value: "amber", label: "琥珀", light: "#996218", dark: "#f0b25a" },
+  { value: "rose", label: "玫红", light: "#ad4766", dark: "#ff9bb8" },
+  { value: "slate", label: "石墨", light: "#55616f", dark: "#a7b4c4" }
 ];
 
 export function HeaderSettings() {
   const [open, setOpen] = useState(false);
   const { user } = useAuthUser();
   const [theme, setTheme] = useState<Theme>("dark");
-  const [accent, setAccent] = useState<Accent>("green");
-  const [customColor, setCustomColor] = useState("#5d7461");
+  const [accent, setAccent] = useState<Accent>("blue");
+  const [customColor, setCustomColor] = useState("#8aa9ff");
   const [hasCustomBackground, setHasCustomBackground] = useState(false);
   const [backgroundStatus, setBackgroundStatus] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -154,7 +154,7 @@ export function HeaderSettings() {
                 type="button"
                 onClick={() => chooseTheme("light")}
                 className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-medium ${
-                  theme === "light" ? "border-moss bg-moss text-white" : "border-ink/10 hover:bg-mist"
+                  theme === "light" ? "border-moss bg-moss text-onmoss" : "border-ink/10 hover:bg-mist"
                 }`}
               >
                 <Sun size={15} aria-hidden="true" />
@@ -164,7 +164,7 @@ export function HeaderSettings() {
                 type="button"
                 onClick={() => chooseTheme("dark")}
                 className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 font-medium ${
-                  theme === "dark" ? "border-moss bg-moss text-white" : "border-ink/10 hover:bg-mist"
+                  theme === "dark" ? "border-moss bg-moss text-onmoss" : "border-ink/10 hover:bg-mist"
                 }`}
               >
                 <Moon size={15} aria-hidden="true" />
@@ -236,11 +236,11 @@ export function HeaderSettings() {
 }
 
 function readAccent(value: string | null): Accent {
-  return value === "custom" || accentOptions.some((option) => option.value === value) ? (value as Accent) : "green";
+  return value === "custom" || accentOptions.some((option) => option.value === value) ? (value as Accent) : "blue";
 }
 
 function readColor(value: string | null) {
-  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#5d7461";
+  return value && /^#[0-9a-f]{6}$/i.test(value) ? value : "#8aa9ff";
 }
 
 function applyTheme(theme: Theme) {
@@ -251,8 +251,10 @@ function applyAccent(accent: Accent, customColor: string) {
   document.documentElement.dataset.accent = accent;
   if (accent === "custom") {
     document.documentElement.style.setProperty("--color-moss", hexToRgb(customColor));
+    document.documentElement.style.setProperty("--color-on-moss", readableOnColor(customColor));
   } else {
     document.documentElement.style.removeProperty("--color-moss");
+    document.documentElement.style.removeProperty("--color-on-moss");
   }
 }
 
@@ -263,4 +265,14 @@ function applyBackground(background: string) {
 function hexToRgb(hex: string) {
   const value = hex.replace("#", "");
   return `${parseInt(value.slice(0, 2), 16)} ${parseInt(value.slice(2, 4), 16)} ${parseInt(value.slice(4, 6), 16)}`;
+}
+
+function readableOnColor(hex: string) {
+  const value = hex.replace("#", "");
+  const channels = [0, 2, 4].map((offset) => {
+    const channel = parseInt(value.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return luminance > 0.25 ? "11 17 32" : "255 255 255";
 }

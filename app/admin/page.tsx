@@ -153,7 +153,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => handleModeration(report.target_type, content.id, "fold")}
-                      className="inline-flex items-center gap-2 rounded-md bg-moss px-3 py-2 text-sm font-semibold text-white hover:bg-moss/90"
+                      className="inline-flex items-center gap-2 rounded-md bg-moss px-3 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90"
                     >
                       <EyeOff size={16} aria-hidden="true" />
                       折叠
@@ -169,7 +169,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => handleModeration(report.target_type, content.id, "delete")}
-                      className="inline-flex items-center gap-2 rounded-md bg-clay px-3 py-2 text-sm font-semibold text-white hover:bg-clay/90"
+                      className="inline-flex items-center gap-2 rounded-md bg-clay px-3 py-2 text-sm font-semibold text-onclay hover:bg-clay/90"
                     >
                       <Trash2 size={16} aria-hidden="true" />
                       删除
@@ -177,7 +177,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => handleModeration(report.target_type, content.id, "delete", true)}
-                      className="inline-flex items-center gap-2 rounded-md bg-clay px-3 py-2 text-sm font-semibold text-white hover:bg-clay/90"
+                      className="inline-flex items-center gap-2 rounded-md bg-clay px-3 py-2 text-sm font-semibold text-onclay hover:bg-clay/90"
                     >
                       <ShieldAlert size={16} aria-hidden="true" />
                       删除并限制 7 天

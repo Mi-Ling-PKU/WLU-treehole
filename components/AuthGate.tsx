@@ -20,7 +20,7 @@ export function AuthGate({ children }: {
           <h1 className="text-xl font-semibold text-ink">登录后继续</h1>
           <Link
             href="/login"
-            className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-white hover:bg-moss/90"
+            className="mt-5 inline-flex rounded-md bg-moss px-4 py-2 text-sm font-semibold text-onmoss hover:bg-moss/90"
           >
             登录 / 注册
           </Link>

@@ -54,7 +54,7 @@ export function ReportButton({ targetType, targetId }: { targetType: ReportTarge
             <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 text-sm text-ink/60 hover:bg-mist">
               取消
             </button>
-            <button type="button" disabled={busy} onClick={submit} className="rounded-md bg-clay px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={submit} className="rounded-md bg-clay px-3 py-2 text-sm font-semibold text-onclay disabled:opacity-50">
               提交
             </button>
           </div>

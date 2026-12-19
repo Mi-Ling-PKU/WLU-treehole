@@ -129,7 +129,7 @@ export function PostBoard({
             <button
               type="button"
               onClick={() => setComposerOpen(true)}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-moss text-white hover:bg-moss/90"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
               aria-label="发布树洞"
               title="发布树洞"
             >
@@ -144,7 +144,7 @@ export function PostBoard({
           />
           <button
             type="submit"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-moss text-white hover:bg-moss/90"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-moss text-onmoss hover:bg-moss/90"
             aria-label="搜索"
             title="搜索"
           >

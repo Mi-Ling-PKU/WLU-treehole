@@ -12,7 +12,9 @@ const config: Config = {
       colors: {
         ink: "rgb(var(--color-ink) / <alpha-value>)",
         moss: "rgb(var(--color-moss) / <alpha-value>)",
+        onmoss: "rgb(var(--color-on-moss) / <alpha-value>)",
         clay: "rgb(var(--color-clay) / <alpha-value>)",
+        onclay: "rgb(var(--color-on-clay) / <alpha-value>)",
         paper: "rgb(var(--color-paper) / <alpha-value>)",
         mist: "rgb(var(--color-mist) / <alpha-value>)",
         panel: "rgb(var(--color-panel) / <alpha-value>)"
