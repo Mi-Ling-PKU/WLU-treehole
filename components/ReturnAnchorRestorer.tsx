@@ -15,11 +15,28 @@ export function ReturnAnchorRestorer() {
     }
     let settled = false;
     let observer: MutationObserver | null = null;
+    const debug = (event: string) => {
+      try {
+        const previous = JSON.parse(sessionStorage.getItem("treehole:anchor-debug") || "[]");
+        previous.push({
+          event,
+          at: Date.now(),
+          pathname: window.location.pathname,
+          key: (window as unknown as { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key,
+          anchor: readReturnAnchor(user.id)
+        });
+        sessionStorage.setItem("treehole:anchor-debug", JSON.stringify(previous.slice(-30)));
+      } catch {
+        // ignore
+      }
+    };
+    debug("effect");
     const attempt = () => {
       if (settled) {
         return;
       }
       const anchor = readReturnAnchor(user.id);
+      debug("attempt");
       if (!anchor) {
         window.scrollTo(0, 0);
         settled = true;
@@ -27,6 +44,7 @@ export function ReturnAnchorRestorer() {
         return;
       }
       if (scrollToPostAnchor(anchor)) {
+        debug("scrolled");
         settled = true;
         observer?.disconnect();
       }
@@ -43,5 +61,5 @@ export function ReturnAnchorRestorer() {
     };
   }, [pathname, user]);
 
-  return null;
+  return <span hidden data-anchor-restorer={pathname} data-anchor-user={user?.id ?? ""} />;
 }
