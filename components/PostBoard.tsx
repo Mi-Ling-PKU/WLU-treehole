@@ -59,17 +59,22 @@ export function PostBoard({
   const [hydrated, setHydrated] = useState(false);
   const [scrollTarget, setScrollTarget] = useState<number | null>(null);
   const initializedKeyRef = useRef<string | null>(null);
+  const fetchSequenceRef = useRef(0);
   const pullRef = useRef({ startY: null as number | null, distance: 0 });
   const composerOpen = controlledComposerOpen ?? internalComposerOpen;
   const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
   const userId = user?.id ?? "";
 
   const fetchPosts = useCallback(async (queryText: string, scope: SearchScope) => {
+    const sequence = (fetchSequenceRef.current += 1);
     setLoading(true);
     setError(null);
 
     try {
       const nextPosts = await listPosts(queryText ? "search" : mode, queryText, scope);
+      if (sequence !== fetchSequenceRef.current) {
+        return;
+      }
       setPosts(nextPosts);
       setSelectedId((current) => {
         if (current && nextPosts.some((post) => post.id === current)) {
@@ -78,9 +83,14 @@ export function PostBoard({
         return layout === "split" ? nextPosts[0]?.id ?? null : null;
       });
     } catch (loadError) {
+      if (sequence !== fetchSequenceRef.current) {
+        return;
+      }
       setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。"));
     } finally {
-      setLoading(false);
+      if (sequence === fetchSequenceRef.current) {
+        setLoading(false);
+      }
     }
   }, [layout, mode, t]);
 

@@ -14,7 +14,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { getPostDetail } from "@/lib/data";
 import { getGuestName } from "@/lib/anonymousNames";
 import { useLanguage } from "@/lib/i18n";
-import { readScrollPosition, saveScrollPosition } from "@/lib/navigation";
+import { historyEntryKey, readScrollPosition, saveScrollPosition } from "@/lib/navigation";
 import type { CommentView, PostDetail } from "@/lib/types";
 import { useAuthUser } from "@/lib/use-auth";
 
@@ -23,12 +23,14 @@ export function PostDetailPanel({
   initialReplyOpen = false,
   onClose,
   onChanged,
+  onPostDeleted,
   withOrigin = true
 }: {
   postId: string | null;
   initialReplyOpen?: boolean;
   onClose?: () => void;
   onChanged?: () => void;
+  onPostDeleted?: () => void;
   withOrigin?: boolean;
 }) {
   const { t, locale } = useLanguage();
@@ -85,7 +87,7 @@ export function PostDetailPanel({
       return;
     }
     restoredScrollForRef.current = postId;
-    const saved = readScrollPosition(user.id, window.location.pathname);
+    const saved = readScrollPosition(user.id, historyEntryKey());
     if (saved !== null) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => window.scrollTo(0, saved));
@@ -97,7 +99,7 @@ export function PostDetailPanel({
     if (!postId || !user) {
       return;
     }
-    const onScroll = () => saveScrollPosition(user.id, window.location.pathname);
+    const onScroll = () => saveScrollPosition(user.id, historyEntryKey());
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [postId, user]);
@@ -200,6 +202,7 @@ export function PostDetailPanel({
   async function handlePostDeleted() {
     onClose?.();
     onChanged?.();
+    onPostDeleted?.();
   }
 
   function openPostReply() {

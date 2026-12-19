@@ -23,6 +23,11 @@ export type MessagesSnapshot = {
   savedAt: number;
 };
 
+type NavigationApi = {
+  currentEntry?: { key?: string; index?: number } | null;
+  entries?: () => Array<{ url?: string; key?: string; index?: number }>;
+};
+
 const ORIGIN_PREFIX = "treehole:return:";
 const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
@@ -49,6 +54,64 @@ function pathnameOf(href: string) {
     return new URL(href, window.location.origin).pathname;
   } catch {
     return href.split("?")[0];
+  }
+}
+
+export function historyEntryKey() {
+  if (typeof window === "undefined") {
+    return "static";
+  }
+  const navigation = (window as unknown as { navigation?: NavigationApi }).navigation;
+  const key = navigation?.currentEntry?.key;
+  if (typeof key === "string" && key) {
+    return key;
+  }
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+export function previousHistoryTarget(): { href: string; labelKey: string; labelParams?: Record<string, number> } | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const navigation = (window as unknown as { navigation?: NavigationApi }).navigation;
+  const entries = navigation?.entries?.();
+  const current = navigation?.currentEntry;
+  if (!entries || !current || typeof current.index !== "number" || current.index <= 0) {
+    return null;
+  }
+  const previous = entries[current.index - 1];
+  if (!previous?.url) {
+    return null;
+  }
+  try {
+    const url = new URL(previous.url);
+    if (url.origin !== window.location.origin) {
+      return null;
+    }
+    const path = url.pathname;
+    if (path === "/") {
+      return { href: `${path}${url.search}`, labelKey: "返回广场" };
+    }
+    if (path === "/favorites") {
+      return { href: `${path}${url.search}`, labelKey: "返回关注" };
+    }
+    if (path === "/messages") {
+      return { href: `${path}${url.search}`, labelKey: "返回消息" };
+    }
+    const numeric = /^\/post\/(\d+)$/.exec(path);
+    if (numeric) {
+      return {
+        href: `${path}${url.search}`,
+        labelKey: "返回#{number}",
+        labelParams: { number: Number(numeric[1]) }
+      };
+    }
+    if (path.startsWith("/post/")) {
+      return { href: `${path}${url.search}`, labelKey: "返回上一帖" };
+    }
+    return { href: `${path}${url.search}`, labelKey: "返回上一页" };
+  } catch {
+    return null;
   }
 }
 
@@ -161,7 +224,7 @@ export function saveReplyScrollPosition(userId: string, postId: string, query: s
     return;
   }
   try {
-    store.setItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}`, String(Math.round(scrollLeft)));
+    store.setItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}:${historyEntryKey()}`, String(Math.round(scrollLeft)));
   } catch {
     // Ignore storage failures.
   }
@@ -173,7 +236,7 @@ export function readReplyScrollPosition(userId: string, postId: string, query: s
     return null;
   }
   try {
-    const raw = store.getItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}`);
+    const raw = store.getItem(`${REPLY_SCROLL_PREFIX}${scope(userId)}:${postId}:${query}:${historyEntryKey()}`);
     if (raw === null) {
       return null;
     }

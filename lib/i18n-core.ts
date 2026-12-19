@@ -11,6 +11,8 @@ const en: Record<string, string> = {
   "返回广场": "Back to Home",
   "返回关注": "Back to Following",
   "返回消息": "Back to messages",
+  "返回上一帖": "Back to the previous post",
+  "返回上一页": "Back to the previous page",
   "返回#{number}": "Back to #{number}",
   "刷新": "Refresh",
   "刷新中...": "Refreshing...",
