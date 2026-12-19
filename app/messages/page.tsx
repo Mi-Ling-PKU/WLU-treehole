@@ -131,7 +131,7 @@ export default function MessagesPage() {
                 <div className="flex items-center gap-2">
                   <MailOpen size={16} className={message.read_at ? "text-ink/35" : "text-moss"} aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-ink">{message.title}</h2>
-                  {!message.read_at ? <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">未读</span> : null}
+                  {!message.read_at ? <span className="rounded-md bg-moss/10 px-2 py-1 text-xs font-medium text-moss">未读</span> : null}
                 </div>
                 <span className="text-xs text-ink/45">{formatter.format(new Date(message.created_at))}</span>
               </div>

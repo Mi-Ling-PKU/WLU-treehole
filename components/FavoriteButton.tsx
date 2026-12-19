@@ -38,8 +38,11 @@ export function FavoriteButton({
       type="button"
       disabled={busy}
       onClick={toggle}
+      aria-pressed={favorited}
       className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold ${
-        favorited ? "bg-clay/12 text-clay" : "text-ink/55 hover:bg-mist hover:text-ink"
+        favorited
+          ? "bg-black/5 text-black hover:bg-black/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          : "text-ink/55 hover:bg-mist hover:text-ink"
       } disabled:opacity-50`}
     >
       <Star size={14} fill={favorited ? "currentColor" : "none"} aria-hidden="true" />

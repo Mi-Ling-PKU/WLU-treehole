@@ -34,7 +34,7 @@ export function ReferenceText({
                 event.stopPropagation();
               }
             }}
-            className="font-semibold text-moss underline decoration-moss/40 underline-offset-4 hover:text-clay hover:decoration-clay"
+            className="font-semibold text-moss underline decoration-moss/40 underline-offset-4 hover:text-ink hover:decoration-ink/50"
           >
             {part}
           </Link>

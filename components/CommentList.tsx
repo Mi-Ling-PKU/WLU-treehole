@@ -38,7 +38,7 @@ export function CommentList({
               {comment.reply_to_sequence && comment.reply_to_comment_id ? (
                 <a
                   href={`#comment-${comment.reply_to_comment_id}`}
-                  className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay hover:bg-clay/15 hover:text-clay"
+                  className="rounded-md bg-moss/10 px-2 py-1 text-xs font-medium text-moss hover:bg-moss/15 hover:text-moss"
                 >
                   回复 {comment.reply_to_author_name ? `${comment.reply_to_author_name} ` : ""}#{comment.reply_to_sequence}
                 </a>

@@ -196,7 +196,7 @@ export function PostDetailPanel({
               initialFavorited={detail.post.is_favorited}
               onChanged={refreshAll}
             />
-            {detail.post.is_favorited ? <span className="text-xs font-medium text-clay">已关注</span> : null}
+            {detail.post.is_favorited ? <span className="text-xs font-medium text-black dark:text-white">已关注</span> : null}
           </div>
           <div className="flex items-start gap-2">
             <DeleteButton

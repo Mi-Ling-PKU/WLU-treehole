@@ -67,7 +67,7 @@ export function HeaderNav() {
         <Bell size={15} aria-hidden="true" />
         消息
         {hasUnread ? (
-          <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-paper" aria-label="有新消息" />
+          <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-moss ring-2 ring-paper" aria-label="有新消息" />
         ) : null}
       </Link>
       {showAdmin ? (
