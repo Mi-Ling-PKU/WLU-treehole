@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { isReferenceNumber } from "@/lib/references";
 import { rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
+import { getCachedAuthUser } from "@/lib/auth-client";
 
 export function ReferenceText({
   content,
@@ -38,8 +39,9 @@ export function ReferenceText({
                 event.stopPropagation();
               }
               if (withOrigin) {
-                saveScrollPosition(`/post/${currentPublicNo}`);
-                rememberReturnOrigin(`/post/${value}`, {
+                const userId = getCachedAuthUser()?.id ?? "";
+                saveScrollPosition(userId, `/post/${currentPublicNo}`);
+                rememberReturnOrigin(userId, `/post/${value}`, {
                   href: `/post/${currentPublicNo}`,
                   labelKey: "返回#{number}",
                   labelParams: { number: currentPublicNo }

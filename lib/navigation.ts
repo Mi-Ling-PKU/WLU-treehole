@@ -25,7 +25,7 @@ export type MessagesSnapshot = {
 
 const ORIGIN_PREFIX = "treehole:return:";
 const BOARD_PREFIX = "treehole:board:";
-const MESSAGES_KEY = "treehole:messages:snapshot";
+const MESSAGES_PREFIX = "treehole:messages:";
 const SCROLL_PREFIX = "treehole:scroll:";
 
 function storage() {
@@ -37,6 +37,10 @@ function storage() {
   } catch {
     return null;
   }
+}
+
+function scope(userId: string) {
+  return userId || "anonymous";
 }
 
 function pathnameOf(href: string) {
@@ -72,40 +76,53 @@ function writeJson(key: string, value: unknown) {
   }
 }
 
+export function boardScrollKey(mode: "all" | "favorites") {
+  return `board:${mode}`;
+}
+
+export function messagesScrollKey() {
+  return "messages";
+}
+
 export function rememberReturnOrigin(
+  userId: string,
   targetHref: string,
   origin: { href: string; labelKey: string; labelParams?: Record<string, string | number> }
 ) {
   if (typeof window === "undefined") {
     return;
   }
-  writeJson(`${ORIGIN_PREFIX}${pathnameOf(targetHref)}`, { ...origin, savedAt: Date.now() });
+  writeJson(`${ORIGIN_PREFIX}${scope(userId)}:${pathnameOf(targetHref)}`, { ...origin, savedAt: Date.now() });
 }
 
-export function readReturnOrigin(pathname: string): ReturnOrigin | null {
-  const origin = readJson<ReturnOrigin>(`${ORIGIN_PREFIX}${pathname}`);
+export function readReturnOrigin(userId: string, pathname: string): ReturnOrigin | null {
+  const origin = readJson<ReturnOrigin>(`${ORIGIN_PREFIX}${scope(userId)}:${pathname}`);
   return origin && origin.href ? origin : null;
 }
 
-export function saveBoardSnapshot(mode: "all" | "favorites", snapshot: Omit<BoardSnapshot, "savedAt">) {
-  writeJson(`${BOARD_PREFIX}${mode}`, { ...snapshot, savedAt: Date.now() });
+export function saveBoardSnapshot(
+  userId: string,
+  mode: "all" | "favorites",
+  snapshot: Omit<BoardSnapshot, "savedAt">
+) {
+  writeJson(`${BOARD_PREFIX}${scope(userId)}:${mode}`, { ...snapshot, savedAt: Date.now() });
 }
 
-export function readBoardSnapshot(mode: "all" | "favorites"): BoardSnapshot | null {
-  const snapshot = readJson<BoardSnapshot>(`${BOARD_PREFIX}${mode}`);
+export function readBoardSnapshot(userId: string, mode: "all" | "favorites"): BoardSnapshot | null {
+  const snapshot = readJson<BoardSnapshot>(`${BOARD_PREFIX}${scope(userId)}:${mode}`);
   return snapshot && Array.isArray(snapshot.posts) ? snapshot : null;
 }
 
-export function saveMessagesSnapshot(messages: Message[], scrollY: number) {
-  writeJson(MESSAGES_KEY, { messages, scrollY, savedAt: Date.now() } satisfies MessagesSnapshot);
+export function saveMessagesSnapshot(userId: string, messages: Message[], scrollY: number) {
+  writeJson(`${MESSAGES_PREFIX}${scope(userId)}:snapshot`, { messages, scrollY, savedAt: Date.now() } satisfies MessagesSnapshot);
 }
 
-export function readMessagesSnapshot(): MessagesSnapshot | null {
-  const snapshot = readJson<MessagesSnapshot>(MESSAGES_KEY);
+export function readMessagesSnapshot(userId: string): MessagesSnapshot | null {
+  const snapshot = readJson<MessagesSnapshot>(`${MESSAGES_PREFIX}${scope(userId)}:snapshot`);
   return snapshot && Array.isArray(snapshot.messages) ? snapshot : null;
 }
 
-export function saveScrollPosition(key: string, scrollY = window.scrollY) {
+export function saveScrollPosition(userId: string, key: string, scrollY = window.scrollY) {
   if (typeof window === "undefined") {
     return;
   }
@@ -114,19 +131,19 @@ export function saveScrollPosition(key: string, scrollY = window.scrollY) {
     return;
   }
   try {
-    store.setItem(`${SCROLL_PREFIX}${key}`, String(Math.round(scrollY)));
+    store.setItem(`${SCROLL_PREFIX}${scope(userId)}:${key}`, String(Math.round(scrollY)));
   } catch {
     // Ignore storage failures.
   }
 }
 
-export function readScrollPosition(key: string): number | null {
+export function readScrollPosition(userId: string, key: string): number | null {
   const store = storage();
   if (!store) {
     return null;
   }
   try {
-    const raw = store.getItem(`${SCROLL_PREFIX}${key}`);
+    const raw = store.getItem(`${SCROLL_PREFIX}${scope(userId)}:${key}`);
     if (raw === null) {
       return null;
     }
@@ -134,5 +151,23 @@ export function readScrollPosition(key: string): number | null {
     return Number.isFinite(parsed) ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+export function clearNavigationCache() {
+  const store = storage();
+  if (!store) {
+    return;
+  }
+  const prefixes = [ORIGIN_PREFIX, BOARD_PREFIX, MESSAGES_PREFIX, SCROLL_PREFIX];
+  try {
+    for (let index = store.length - 1; index >= 0; index -= 1) {
+      const key = store.key(index);
+      if (key && prefixes.some((prefix) => key.startsWith(prefix))) {
+        store.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage failures.
   }
 }

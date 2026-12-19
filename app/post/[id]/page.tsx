@@ -9,9 +9,11 @@ import { PostDetailPanel } from "@/components/PostDetailPanel";
 import { useLanguage } from "@/lib/i18n";
 import { readReturnOrigin } from "@/lib/navigation";
 import type { ReturnOrigin } from "@/lib/navigation";
+import { useAuthUser } from "@/lib/use-auth";
 
 export default function PostDetailPage() {
   const { t } = useLanguage();
+  const { user } = useAuthUser();
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const from = searchParams.get("from");
@@ -20,8 +22,8 @@ export default function PostDetailPage() {
   const [origin, setOrigin] = useState<ReturnOrigin | null>(null);
 
   useEffect(() => {
-    setOrigin(readReturnOrigin(window.location.pathname));
-  }, [params.id]);
+    setOrigin(user ? readReturnOrigin(user.id, window.location.pathname) : null);
+  }, [params.id, user]);
 
   return (
     <AuthGate>

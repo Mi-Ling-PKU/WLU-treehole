@@ -11,8 +11,17 @@ import { PostDetailPanel } from "@/components/PostDetailPanel";
 import { listPosts } from "@/lib/data";
 import type { SearchScope } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
-import { readBoardSnapshot, rememberReturnOrigin, saveBoardSnapshot } from "@/lib/navigation";
+import {
+  boardScrollKey,
+  readBoardSnapshot,
+  readScrollPosition,
+  rememberReturnOrigin,
+  saveBoardSnapshot,
+  saveScrollPosition
+} from "@/lib/navigation";
 import type { PostSummary } from "@/lib/types";
+import { useAuthUser } from "@/lib/use-auth";
+import { getCachedAuthUser } from "@/lib/auth-client";
 
 export function PostBoard({
   mode,
@@ -32,6 +41,7 @@ export function PostBoard({
   layout?: "split" | "centered";
 }) {
   const { t } = useLanguage();
+  const { user } = useAuthUser();
   const router = useRouter();
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,12 +53,22 @@ export function PostBoard({
   const [detailReplyOpen, setDetailReplyOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const skipNextLoadRef = useRef(false);
-  const scrollYRef = useRef(0);
+  const initializedKeyRef = useRef<string | null>(null);
+  const lastSearchSignatureRef = useRef("|all");
+  const latestStateRef = useRef({ query: "", activeQuery: "", searchScope: "all" as SearchScope, posts: [] as PostSummary[] });
+  const pullStartYRef = useRef<number | null>(null);
+  const pullDistanceRef = useRef(0);
   const removedFavoritesRef = useRef(new Map<string, { post: PostSummary; index: number }>());
   const composerOpen = controlledComposerOpen ?? internalComposerOpen;
   const setComposerOpen = onComposerOpenChange ?? setInternalComposerOpen;
+  const userId = user?.id ?? "";
+
+  useEffect(() => {
+    latestStateRef.current = { query, activeQuery, searchScope, posts };
+  }, [activeQuery, posts, query, searchScope]);
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -70,69 +90,154 @@ export function PostBoard({
     }
   }, [activeQuery, layout, mode, searchScope, t]);
 
+  function captureReadingAnchor(): { id: string; offset: number } | null {
+    const articles = Array.from(document.querySelectorAll<HTMLElement>("article[data-post-id]"));
+    const anchor = articles.find((article) => article.getBoundingClientRect().bottom > 0) ?? articles[0];
+    if (!anchor?.dataset.postId) {
+      return null;
+    }
+    return { id: anchor.dataset.postId, offset: Math.round(anchor.getBoundingClientRect().top) };
+  }
+
+  function restoreReadingAnchor(anchor: { id: string; offset: number }) {
+    const article = Array.from(document.querySelectorAll<HTMLElement>("article[data-post-id]")).find(
+      (item) => item.dataset.postId === anchor.id
+    );
+    if (article) {
+      window.scrollBy(0, article.getBoundingClientRect().top - anchor.offset);
+    }
+  }
+
   useEffect(() => {
-    const snapshot = readBoardSnapshot(mode);
+    const key = `${userId}:${mode}`;
+    if (!userId || initializedKeyRef.current === key) {
+      return;
+    }
+    initializedKeyRef.current = key;
+    const snapshot = readBoardSnapshot(userId, mode);
+    const restoredSignature = snapshot ? `${snapshot.activeQuery}|${snapshot.searchScope}` : "|all";
+    lastSearchSignatureRef.current = restoredSignature;
     if (snapshot) {
       setQuery(snapshot.query);
       setActiveQuery(snapshot.activeQuery);
       setSearchScope(snapshot.searchScope);
       setPosts(snapshot.posts);
       setLoading(false);
-      scrollYRef.current = snapshot.scrollY;
-      skipNextLoadRef.current = true;
+      setHydrated(true);
+      const scroll = readScrollPosition(userId, boardScrollKey(mode)) ?? snapshot.scrollY;
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.scrollTo(0, snapshot.scrollY));
-      });
-      void listPosts(snapshot.activeQuery ? "search" : mode, snapshot.activeQuery, snapshot.searchScope)
-        .then((nextPosts) => setPosts(nextPosts))
-        .catch(() => {
-          // Keep the restored list visible; explicit refresh will surface errors.
+        requestAnimationFrame(() => {
+          window.scrollTo(0, scroll);
+          const anchor = captureReadingAnchor();
+          void listPosts(snapshot.activeQuery ? "search" : mode, snapshot.activeQuery, snapshot.searchScope)
+            .then((nextPosts) => {
+              setPosts(nextPosts);
+              if (anchor) {
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => restoreReadingAnchor(anchor));
+                });
+              }
+            })
+            .catch(() => {
+              // Keep the restored list visible; explicit refresh will surface errors.
+            });
         });
-    }
-    setHydrated(true);
-  }, [mode]);
-
-  useEffect(() => {
-    if (!hydrated || skipNextLoadRef.current) {
-      skipNextLoadRef.current = false;
+      });
       return;
     }
-    void loadPosts();
-  }, [hydrated, loadPosts]);
+    setHydrated(true);
+    void listPosts(mode, "", "all")
+      .then((nextPosts) => setPosts(nextPosts))
+      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。")))
+      .finally(() => setLoading(false));
+  }, [mode, t, userId]);
 
   useEffect(() => {
     if (!hydrated) {
       return;
     }
-    const persist = () => {
-      saveBoardSnapshot(mode, {
-        query,
-        activeQuery,
-        searchScope,
-        posts,
-        scrollY: scrollYRef.current || window.scrollY
-      });
+    const signature = `${activeQuery}|${searchScope}`;
+    if (signature === lastSearchSignatureRef.current) {
+      return;
+    }
+    lastSearchSignatureRef.current = signature;
+    void loadPosts();
+  }, [activeQuery, hydrated, loadPosts, searchScope]);
+
+  useEffect(() => {
+    if (!hydrated || !userId) {
+      return;
+    }
+    const persistSnapshot = () => {
+      const state = latestStateRef.current;
+      saveBoardSnapshot(userId, mode, { ...state, scrollY: window.scrollY });
     };
-    persist();
-    let frame = 0;
     const onScroll = () => {
-      scrollYRef.current = window.scrollY;
-      if (frame) {
-        return;
-      }
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        persist();
-      });
+      saveScrollPosition(userId, boardScrollKey(mode), window.scrollY);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", persistSnapshot);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      if (frame) {
-        cancelAnimationFrame(frame);
+      window.removeEventListener("pagehide", persistSnapshot);
+      if (getCachedAuthUser()?.id === userId) {
+        persistSnapshot();
       }
     };
-  }, [activeQuery, hydrated, mode, posts, query, searchScope]);
+  }, [hydrated, mode, userId]);
+
+  useEffect(() => {
+    const refresh = () => {
+      void loadPosts();
+    };
+    window.addEventListener("treehole:refresh-board", refresh);
+    return () => window.removeEventListener("treehole:refresh-board", refresh);
+  }, [loadPosts]);
+
+  function startPull(event: React.TouchEvent<HTMLElement>) {
+    const target = event.target as HTMLElement;
+    if (window.scrollY > 0 || composerOpen || pullRefreshing || target.closest("input, textarea, button, a")) {
+      pullStartYRef.current = null;
+      return;
+    }
+    pullStartYRef.current = event.touches[0]?.clientY ?? null;
+  }
+
+  function movePull(event: React.TouchEvent<HTMLElement>) {
+    if (pullStartYRef.current === null) {
+      return;
+    }
+    if (window.scrollY > 0) {
+      pullStartYRef.current = null;
+      pullDistanceRef.current = 0;
+      setPullDistance(0);
+      return;
+    }
+    const delta = (event.touches[0]?.clientY ?? pullStartYRef.current) - pullStartYRef.current;
+    const distance = delta > 0 ? Math.min(110, delta * 0.55) : 0;
+    pullDistanceRef.current = distance;
+    setPullDistance(distance);
+  }
+
+  function endPull() {
+    if (pullStartYRef.current === null) {
+      return;
+    }
+    pullStartYRef.current = null;
+    const shouldRefresh = pullDistanceRef.current >= 60;
+    pullDistanceRef.current = 0;
+    setPullDistance(0);
+    if (shouldRefresh) {
+      setPullRefreshing(true);
+      void loadPosts().finally(() => setPullRefreshing(false));
+    }
+  }
+
+  function cancelPull() {
+    pullStartYRef.current = null;
+    pullDistanceRef.current = 0;
+    setPullDistance(0);
+  }
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -174,9 +279,11 @@ export function PostBoard({
   function openPost(post: PostSummary, withReplyBox = false) {
     if (layout === "centered") {
       const target = withReplyBox ? `/post/${post.public_no}?reply=1` : `/post/${post.public_no}`;
-      scrollYRef.current = window.scrollY;
-      saveBoardSnapshot(mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
-      rememberReturnOrigin(target, {
+      if (userId) {
+        saveBoardSnapshot(userId, mode, { query, activeQuery, searchScope, posts, scrollY: window.scrollY });
+        saveScrollPosition(userId, boardScrollKey(mode), window.scrollY);
+      }
+      rememberReturnOrigin(userId, target, {
         href: mode === "favorites" ? "/favorites" : "/",
         labelKey: mode === "favorites" ? "返回关注" : "返回广场"
       });
@@ -188,8 +295,23 @@ export function PostBoard({
   }
 
   return (
-    <main className={layout === "centered" ? "mx-auto max-w-3xl px-4 py-4 sm:px-6" : "mx-auto grid max-w-6xl gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[360px_1fr]"}>
+    <main
+      className={
+        layout === "centered"
+          ? "mx-auto max-w-3xl overscroll-y-contain px-4 py-4 sm:px-6"
+          : "mx-auto grid max-w-6xl overscroll-y-contain gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[360px_1fr]"
+      }
+      onTouchStart={layout === "centered" ? startPull : undefined}
+      onTouchMove={layout === "centered" ? movePull : undefined}
+      onTouchEnd={layout === "centered" ? endPull : undefined}
+      onTouchCancel={layout === "centered" ? cancelPull : undefined}
+    >
       <section className="space-y-4">
+        {pullDistance > 0 || pullRefreshing ? (
+          <div className="flex justify-center py-1 text-xs text-ink/55" role="status">
+            {pullRefreshing ? t("刷新中...") : pullDistance >= 60 ? t("松开刷新") : t("下拉刷新")}
+          </div>
+        ) : null}
         {title || description ? (
           <div className="flex items-start justify-between gap-3">
             <div>

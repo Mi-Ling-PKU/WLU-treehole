@@ -2,6 +2,7 @@
 
 import type { AuthUser } from "@/lib/auth-types";
 import { apiRequest } from "@/lib/api";
+import { clearNavigationCache } from "@/lib/navigation";
 
 let cachedUser: AuthUser | null | undefined;
 let pending: Promise<AuthUser | null> | null = null;
@@ -25,6 +26,9 @@ export function subscribeAuth(listener: () => void) {
 }
 
 export function setAuthUser(user: AuthUser | null) {
+  if (user === null || (cachedUser && user && cachedUser.id !== user.id)) {
+    clearNavigationCache();
+  }
   cachedUser = user;
   emit();
 }

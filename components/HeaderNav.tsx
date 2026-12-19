@@ -57,7 +57,21 @@ export function HeaderNav() {
 
   return (
     <nav className="flex w-full items-center justify-center gap-1 text-sm font-medium sm:gap-2">
-      <Link className={linkClass(pathname === "/" || pathname.startsWith("/post/"))} href="/">
+      <Link
+        className={linkClass(pathname === "/" || pathname.startsWith("/post/"))}
+        href="/"
+        onClick={(event) => {
+          if (pathname !== "/") {
+            return;
+          }
+          event.preventDefault();
+          if (window.scrollY > 1) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } else {
+            window.dispatchEvent(new Event("treehole:refresh-board"));
+          }
+        }}
+      >
         <LayoutGrid size={15} aria-hidden="true" />
         {t("广场")}
       </Link>

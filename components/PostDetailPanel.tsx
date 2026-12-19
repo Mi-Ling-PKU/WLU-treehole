@@ -81,26 +81,26 @@ export function PostDetailPanel({
   }, [initialReplyOpen, loadDetail]);
 
   useEffect(() => {
-    if (!detail || !postId || restoredScrollForRef.current === postId) {
+    if (!detail || !postId || !user || restoredScrollForRef.current === postId) {
       return;
     }
     restoredScrollForRef.current = postId;
-    const saved = readScrollPosition(window.location.pathname);
+    const saved = readScrollPosition(user.id, window.location.pathname);
     if (saved !== null) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => window.scrollTo(0, saved));
       });
     }
-  }, [detail, postId]);
+  }, [detail, postId, user]);
 
   useEffect(() => {
-    if (!postId) {
+    if (!postId || !user) {
       return;
     }
-    const onScroll = () => saveScrollPosition(window.location.pathname);
+    const onScroll = () => saveScrollPosition(user.id, window.location.pathname);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [postId]);
+  }, [postId, user]);
 
   async function refreshAll() {
     await loadDetail({ silent: true });

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { rememberReturnOrigin, saveScrollPosition } from "@/lib/navigation";
+import { getCachedAuthUser } from "@/lib/auth-client";
 import type { PostReference } from "@/lib/types";
 
 export function PostReferences({
@@ -47,8 +48,9 @@ export function PostReferences({
               onClick={(event) => {
                 event.stopPropagation();
                 if (withOrigin) {
-                  saveScrollPosition(`/post/${currentPublicNo}`);
-                  rememberReturnOrigin(`/post/${reference.public_no}`, {
+                  const userId = getCachedAuthUser()?.id ?? "";
+                  saveScrollPosition(userId, `/post/${currentPublicNo}`);
+                  rememberReturnOrigin(userId, `/post/${reference.public_no}`, {
                     href: `/post/${currentPublicNo}`,
                     labelKey: "返回#{number}",
                     labelParams: { number: currentPublicNo }

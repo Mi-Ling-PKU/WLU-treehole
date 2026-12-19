@@ -9,19 +9,33 @@ import { EmptyState } from "@/components/EmptyState";
 import { listMessages, markAllMessagesRead, markMessageRead, markMessageUnread } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
 import { localizeServerMessage } from "@/lib/i18n-core";
-import { readMessagesSnapshot, rememberReturnOrigin, saveMessagesSnapshot } from "@/lib/navigation";
+import {
+  messagesScrollKey,
+  readMessagesSnapshot,
+  readScrollPosition,
+  rememberReturnOrigin,
+  saveMessagesSnapshot,
+  saveScrollPosition
+} from "@/lib/navigation";
 import type { Message } from "@/lib/types";
+import { useAuthUser } from "@/lib/use-auth";
+import { getCachedAuthUser } from "@/lib/auth-client";
 
 export default function MessagesPage() {
   const router = useRouter();
   const { lang, t, locale } = useLanguage();
+  const { user } = useAuthUser();
   const formatter = new Intl.DateTimeFormat(locale, { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  const skipNextLoadRef = useRef(false);
-  const scrollYRef = useRef(0);
+  const initializedUserIdRef = useRef<string | null>(null);
+  const latestMessagesRef = useRef<Message[]>([]);
+  const userId = user?.id ?? "";
+
+  useEffect(() => {
+    latestMessagesRef.current = messages;
+  }, [messages]);
 
   const loadMessages = useCallback(async () => {
     setLoading(true);
@@ -37,54 +51,49 @@ export default function MessagesPage() {
   }, [t]);
 
   useEffect(() => {
-    const snapshot = readMessagesSnapshot();
+    if (!userId || initializedUserIdRef.current === userId) {
+      return;
+    }
+    initializedUserIdRef.current = userId;
+    const snapshot = readMessagesSnapshot(userId);
     if (snapshot) {
       setMessages(snapshot.messages);
       setLoading(false);
-      scrollYRef.current = snapshot.scrollY;
-      skipNextLoadRef.current = true;
+      const scroll = readScrollPosition(userId, messagesScrollKey()) ?? snapshot.scrollY;
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => window.scrollTo(0, snapshot.scrollY));
+        requestAnimationFrame(() => window.scrollTo(0, scroll));
       });
       void listMessages().then(setMessages).catch(() => {
         // Keep the restored messages visible; explicit reload will surface errors.
       });
-    }
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
-    if (!hydrated || skipNextLoadRef.current) {
-      skipNextLoadRef.current = false;
       return;
     }
-    void loadMessages();
-  }, [hydrated, loadMessages]);
+    void listMessages()
+      .then(setMessages)
+      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。")))
+      .finally(() => setLoading(false));
+  }, [t, userId]);
 
   useEffect(() => {
-    if (!hydrated) {
+    if (!userId) {
       return;
     }
-    saveMessagesSnapshot(messages, scrollYRef.current || window.scrollY);
-    let frame = 0;
+    const persistSnapshot = () => {
+      saveMessagesSnapshot(userId, latestMessagesRef.current, window.scrollY);
+    };
     const onScroll = () => {
-      scrollYRef.current = window.scrollY;
-      if (frame) {
-        return;
-      }
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        saveMessagesSnapshot(messages, window.scrollY);
-      });
+      saveScrollPosition(userId, messagesScrollKey(), window.scrollY);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pagehide", persistSnapshot);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      if (frame) {
-        cancelAnimationFrame(frame);
+      window.removeEventListener("pagehide", persistSnapshot);
+      if (getCachedAuthUser()?.id === userId) {
+        persistSnapshot();
       }
     };
-  }, [hydrated, messages]);
+  }, [userId]);
 
   function notifyMessagesChanged() {
     window.dispatchEvent(new Event("treehole:messages-changed"));
@@ -135,8 +144,8 @@ export default function MessagesPage() {
         setMessages(nextMessages);
         notifyMessagesChanged();
       }
-      saveMessagesSnapshot(nextMessages, window.scrollY);
-      rememberReturnOrigin(`/post/${message.post_id}`, { href: "/messages", labelKey: "返回消息" });
+      saveMessagesSnapshot(userId, nextMessages, window.scrollY);
+      rememberReturnOrigin(userId, `/post/${message.post_id}`, { href: "/messages", labelKey: "返回消息" });
       router.push(`/post/${message.post_id}`);
     } catch (openError) {
       setError(openError instanceof Error ? openError.message : t("打开失败，请重试。"));
