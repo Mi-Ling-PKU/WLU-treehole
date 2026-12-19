@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 import { Bell, LayoutGrid, Shield, Star } from "lucide-react";
 import { HeaderSettings } from "@/components/HeaderSettings";
 import { hasUnreadMessages, isCurrentUserAdmin } from "@/lib/data";
-import { subscribeAuth } from "@/lib/auth-client";
+import { getCachedAuthUser, subscribeAuth } from "@/lib/auth-client";
 import { useLanguage } from "@/lib/i18n";
+import { BOARD_TAB_EVENT, markBoardSearchReset } from "@/lib/navigation";
 
 export function HeaderNav() {
   const pathname = usePathname();
@@ -55,28 +56,33 @@ export function HeaderNav() {
         : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
     }`;
 
+  function handleBoardLink(event: React.MouseEvent<HTMLAnchorElement>, isCurrent: boolean) {
+    const userId = getCachedAuthUser()?.id;
+    if (userId) {
+      markBoardSearchReset(userId);
+    }
+    if (isCurrent) {
+      event.preventDefault();
+      window.dispatchEvent(new Event(BOARD_TAB_EVENT));
+    }
+  }
+
   return (
     <nav className="flex w-full items-center justify-center gap-1 text-sm font-medium sm:gap-2">
       <Link
         className={linkClass(pathname === "/" || pathname.startsWith("/post/"))}
         href="/"
         scroll={false}
-        onClick={(event) => {
-          if (pathname !== "/") {
-            return;
-          }
-          event.preventDefault();
-          if (window.scrollY > 1) {
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          } else {
-            window.dispatchEvent(new Event("treehole:refresh-board"));
-          }
-        }}
+        onClick={(event) => handleBoardLink(event, pathname === "/")}
       >
         <LayoutGrid size={15} aria-hidden="true" />
         {t("广场")}
       </Link>
-      <Link className={iconLinkClass(pathname === "/favorites")} href="/favorites">
+      <Link
+        className={iconLinkClass(pathname === "/favorites")}
+        href="/favorites"
+        onClick={(event) => handleBoardLink(event, pathname === "/favorites")}
+      >
         <Star size={15} aria-hidden="true" />
         {t("关注")}
       </Link>

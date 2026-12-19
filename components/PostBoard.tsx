@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus, Search, Settings2 } from "lucide-react";
 import { ComposerDrawer } from "@/components/ComposerDrawer";
 import { EmptyState } from "@/components/EmptyState";
@@ -13,7 +13,9 @@ import { useLanguage } from "@/lib/i18n";
 import {
   BOARD_POST_REMOVED_EVENT,
   BOARD_POST_UPDATED_EVENT,
+  BOARD_TAB_EVENT,
   applyBoardPostUpdate,
+  consumeBoardSearchReset,
   readBoardSnapshot,
   rememberReturnOrigin,
   saveBoardSnapshot,
@@ -24,6 +26,17 @@ import { useAuthUser } from "@/lib/use-auth";
 import { getCachedAuthUser } from "@/lib/auth-client";
 import { rotateReplyToneEpoch, rotateReplyTonesOnReload } from "@/lib/reply-colors";
 
+let reloadSearchResetConsumed = false;
+
+function consumeReloadSearchReset() {
+  if (reloadSearchResetConsumed) {
+    return false;
+  }
+  reloadSearchResetConsumed = true;
+  const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return entry?.type === "reload";
+}
+
 export function PostBoard({
   mode
 }: {
@@ -32,6 +45,7 @@ export function PostBoard({
   const { t } = useLanguage();
   const { user } = useAuthUser();
   const router = useRouter();
+  const pathname = usePathname();
   const [posts, setPosts] = useState<PostSummary[]>([]);
   const [query, setQuery] = useState("");
   const [activeQuery, setActiveQuery] = useState("");
@@ -71,6 +85,14 @@ export function PostBoard({
     }
   }, [mode, t]);
 
+  const resetBoardSearch = useCallback(() => {
+    rotateReplyToneEpoch();
+    setQuery("");
+    setActiveQuery("");
+    setSearchScope("all");
+    return fetchPosts("", "all");
+  }, [fetchPosts]);
+
   useEffect(() => {
     rotateReplyTonesOnReload();
     const key = `${userId}:${mode}`;
@@ -79,7 +101,9 @@ export function PostBoard({
     }
     initializedKeyRef.current = key;
     const snapshot = readBoardSnapshot(userId, mode);
-    if (snapshot) {
+    const reloadRequested = consumeReloadSearchReset();
+    const resetRequested = consumeBoardSearchReset(userId, mode);
+    if (snapshot && !(snapshot.activeQuery && (resetRequested || reloadRequested))) {
       setQuery(snapshot.query);
       setActiveQuery(snapshot.activeQuery);
       setSearchScope(snapshot.searchScope);
@@ -88,12 +112,21 @@ export function PostBoard({
       setHydrated(true);
       return;
     }
+    if (snapshot) {
+      setQuery("");
+      setActiveQuery("");
+      setSearchScope("all");
+      setPosts([]);
+      setHydrated(true);
+      void fetchPosts("", "all");
+      return;
+    }
     setHydrated(true);
     void listPosts(mode, "", "all")
       .then((nextPosts) => setPosts(nextPosts))
       .catch((loadError) => setError(loadError instanceof Error ? loadError.message : t("加载失败，请重试。")))
       .finally(() => setLoading(false));
-  }, [mode, t, userId]);
+  }, [fetchPosts, mode, t, userId]);
 
   useEffect(() => {
     if (!hydrated || !userId) {
@@ -112,13 +145,32 @@ export function PostBoard({
   }, [activeQuery, hydrated, mode, posts, query, searchScope, userId]);
 
   useEffect(() => {
-    const refresh = () => {
-      rotateReplyToneEpoch();
-      void fetchPosts(activeQuery, searchScope);
+    const handleBoardTab = () => {
+      if (userId) {
+        consumeBoardSearchReset(userId, mode);
+      }
+      if (activeQuery || window.scrollY <= 1) {
+        if (window.scrollY > 1) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        void resetBoardSearch();
+      } else {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     };
-    window.addEventListener("treehole:refresh-board", refresh);
-    return () => window.removeEventListener("treehole:refresh-board", refresh);
-  }, [activeQuery, fetchPosts, searchScope]);
+    window.addEventListener(BOARD_TAB_EVENT, handleBoardTab);
+    return () => window.removeEventListener(BOARD_TAB_EVENT, handleBoardTab);
+  }, [activeQuery, mode, resetBoardSearch, userId]);
+
+  useEffect(() => {
+    const onBoardPath = (mode === "all" && pathname === "/") || (mode === "favorites" && pathname === "/favorites");
+    if (!userId || !onBoardPath) {
+      return;
+    }
+    if (consumeBoardSearchReset(userId, mode) && activeQuery) {
+      void resetBoardSearch();
+    }
+  }, [activeQuery, mode, pathname, resetBoardSearch, userId]);
 
   useEffect(() => {
     const handleUpdated = (event: Event) => {
@@ -172,8 +224,7 @@ export function PostBoard({
     setPullDistance(0);
     if (shouldRefresh) {
       setPullRefreshing(true);
-      rotateReplyToneEpoch();
-      void fetchPosts(activeQuery, searchScope).finally(() => setPullRefreshing(false));
+      void resetBoardSearch().finally(() => setPullRefreshing(false));
     }
   }
 

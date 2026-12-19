@@ -35,6 +35,8 @@ Object.defineProperty(globalThis, "window", {
 
 import {
   clearNavigationCache,
+  consumeBoardSearchReset,
+  markBoardSearchReset,
   readBoardSnapshot,
   readMessagesSnapshot,
   readReturnAnchor,
@@ -75,6 +77,19 @@ test("return anchors are scoped to the user and current history entry", () => {
   assert.equal(readReturnAnchor("bob"), null);
   clearNavigationCache();
   assert.equal(readReturnAnchor("alice"), null);
+});
+
+test("board search reset requests are scoped and consumed once", () => {
+  storage.clear();
+  markBoardSearchReset("alice");
+  assert.equal(consumeBoardSearchReset("alice", "all"), true);
+  assert.equal(consumeBoardSearchReset("alice", "all"), false);
+  assert.equal(consumeBoardSearchReset("alice", "favorites"), true);
+  assert.equal(consumeBoardSearchReset("bob", "all"), false);
+  clearNavigationCache();
+  markBoardSearchReset("alice");
+  clearNavigationCache();
+  assert.equal(consumeBoardSearchReset("alice", "all"), false);
 });
 
 test("detail updates sync both board snapshots", () => {

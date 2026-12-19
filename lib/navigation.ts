@@ -31,9 +31,11 @@ const BOARD_PREFIX = "treehole:board:";
 const MESSAGES_PREFIX = "treehole:messages:";
 const REPLY_SCROLL_PREFIX = "treehole:reply-scroll:";
 const ANCHOR_PREFIX = "treehole:anchor:";
+const BOARD_RESET_PREFIX = "treehole:board-reset:";
 const BOARD_MODES = ["all", "favorites"] as const;
 export const BOARD_POST_UPDATED_EVENT = "treehole:board-post-updated";
 export const BOARD_POST_REMOVED_EVENT = "treehole:board-post-removed";
+export const BOARD_TAB_EVENT = "treehole:board-tab";
 
 function storage() {
   if (typeof window === "undefined") {
@@ -162,6 +164,37 @@ export function readReturnAnchor(userId: string): string | null {
     return store.getItem(`${ANCHOR_PREFIX}${scope(userId)}:${historyEntryKey()}`);
   } catch {
     return null;
+  }
+}
+
+export function markBoardSearchReset(userId: string) {
+  const store = storage();
+  if (!store) {
+    return;
+  }
+  try {
+    for (const mode of BOARD_MODES) {
+      store.setItem(`${BOARD_RESET_PREFIX}${scope(userId)}:${mode}`, "1");
+    }
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function consumeBoardSearchReset(userId: string, mode: "all" | "favorites") {
+  const store = storage();
+  if (!store) {
+    return false;
+  }
+  const key = `${BOARD_RESET_PREFIX}${scope(userId)}:${mode}`;
+  try {
+    const requested = store.getItem(key) === "1";
+    if (requested) {
+      store.removeItem(key);
+    }
+    return requested;
+  } catch {
+    return false;
   }
 }
 
@@ -339,7 +372,8 @@ export function clearNavigationCache() {
     BOARD_PREFIX,
     MESSAGES_PREFIX,
     REPLY_SCROLL_PREFIX,
-    ANCHOR_PREFIX
+    ANCHOR_PREFIX,
+    BOARD_RESET_PREFIX
   ];
   try {
     for (let index = store.length - 1; index >= 0; index -= 1) {
