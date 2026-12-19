@@ -281,7 +281,7 @@ export function PostBoard({
               aria-label={t("发布树洞")}
               title={t("发布树洞")}
             >
-              <Plus size={22} strokeWidth={2.4} aria-hidden="true" />
+              <Plus size={22} strokeWidth={2.8} aria-hidden="true" />
             </button>
           ) : null}
           <input
