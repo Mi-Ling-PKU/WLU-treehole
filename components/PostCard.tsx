@@ -7,6 +7,7 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
+import { replyAuthorTone } from "@/lib/reply-colors";
 import type { PostSummary } from "@/lib/types";
 
 export function PostCard({
@@ -65,6 +66,37 @@ export function PostCard({
           withOrigin={false}
         />
       </div>
+      {post.reply_previews?.length ? (
+        <div className="mt-3 w-[68%] max-w-[420px] rounded-md border border-ink/10 bg-mist/20 p-2">
+          <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1">
+            {post.reply_previews.map((reply) => (
+              <button
+                key={reply.id}
+                type="button"
+                onClick={onSelect}
+                aria-label={`${t("查看树洞")} #${post.public_no}`}
+                className="w-52 shrink-0 self-start rounded-md border border-ink/10 bg-panel/80 p-2 text-left transition-colors hover:bg-panel"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
+                      reply.author_id,
+                      post.author_id,
+                      reply.author_sequence
+                    )}`}
+                  >
+                    {t(reply.author_name)}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-ink/45">#{reply.sequence}</span>
+                </span>
+                <span className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/80">
+                  {reply.content}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <button

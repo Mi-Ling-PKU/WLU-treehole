@@ -10,6 +10,7 @@ import type {
   Post,
   PostDetail,
   PostReference,
+  PostReplyPreview,
   PostSummary,
   Report,
   ReportStatus,
@@ -99,7 +100,48 @@ function withFavoriteState(posts: Post[], userId: string): PostSummary[] {
     .prepare(`SELECT post_id FROM favorites WHERE user_id = ? AND post_id IN (${placeholders(ids)})`)
     .all(userId, ...ids) as Array<{ post_id: string }>;
   const favoriteIds = new Set(rows.map((row) => row.post_id));
-  return withReferences(posts).map((post) => ({ ...post, is_favorited: favoriteIds.has(post.id) }));
+  return withReplyPreviews(
+    withReferences(posts).map((post) => ({ ...post, is_favorited: favoriteIds.has(post.id) }))
+  );
+}
+
+function withReplyPreviews(posts: PostSummary[]): PostSummary[] {
+  if (posts.length === 0) {
+    return posts;
+  }
+  const db = getDb();
+  const postIds = posts.map((post) => post.id);
+  const commentRows = db
+    .prepare(
+      `SELECT id, post_id, sequence, author_id, content FROM comments
+       WHERE post_id IN (${placeholders(postIds)}) AND status <> 'deleted'
+       ORDER BY post_id ASC, sequence ASC`
+    )
+    .all(...postIds) as Array<Pick<PostReplyPreview, "id" | "sequence" | "author_id" | "content"> & { post_id: string }>;
+  const participantRows = db
+    .prepare(
+      `SELECT post_id, user_id, display_name, sequence FROM post_participants
+       WHERE post_id IN (${placeholders(postIds)})`
+    )
+    .all(...postIds) as Array<{ post_id: string; user_id: string; display_name: string; sequence: number }>;
+  const participantByKey = new Map(
+    participantRows.map((row) => [`${row.post_id}\u0000${row.user_id}`, row] as const)
+  );
+  const repliesByPost = new Map<string, PostReplyPreview[]>();
+  for (const comment of commentRows) {
+    const participant = participantByKey.get(`${comment.post_id}\u0000${comment.author_id}`);
+    const list = repliesByPost.get(comment.post_id) ?? [];
+    list.push({
+      id: comment.id,
+      sequence: comment.sequence,
+      author_id: comment.author_id,
+      author_name: participant?.display_name ?? "Unknown",
+      author_sequence: participant?.sequence ?? 0,
+      content: comment.content
+    });
+    repliesByPost.set(comment.post_id, list);
+  }
+  return posts.map((post) => ({ ...post, reply_previews: repliesByPost.get(post.id) ?? [] }));
 }
 
 function withReferences(posts: Post[]): PostSummary[] {
@@ -135,7 +177,7 @@ function withReferences(posts: Post[]): PostSummary[] {
         references.push({ public_no: publicNo, content });
       }
     }
-    return { ...post, is_favorited: false, references };
+    return { ...post, is_favorited: false, references, reply_previews: [] };
   });
 }
 
@@ -240,6 +282,7 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
     .prepare("SELECT * FROM post_participants WHERE post_id = ? ORDER BY sequence ASC")
     .all(post.id) as unknown as Participant[];
   const nameByUser = new Map(participants.map((participant) => [participant.user_id, participant.display_name]));
+  const sequenceByUser = new Map(participants.map((participant) => [participant.user_id, participant.sequence]));
   const commentsById = new Map(comments.map((comment) => [comment.id, comment]));
   const [postSummary] = withFavoriteState([post], userId);
 
@@ -278,6 +321,7 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
     return {
       ...comment,
       author_name: nameByUser.get(comment.author_id) ?? "Unknown",
+      author_sequence: sequenceByUser.get(comment.author_id) ?? 0,
       reply_to_sequence: replied?.sequence ?? null,
       reply_to_author_name: replied ? nameByUser.get(replied.author_id) ?? null : null,
       reply_to_content: replied?.content ?? null,

@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { OP_AUTHOR_TONE, replyAuthorTone } from "@/lib/reply-colors";
+
+test("post authors keep the original tone while different repliers get different tones", () => {
+  const postAuthor = "author-1";
+  assert.equal(replyAuthorTone(postAuthor, postAuthor, 0), OP_AUTHOR_TONE);
+  const tones = Array.from({ length: 8 }, (_, index) =>
+    replyAuthorTone(`replier-${index + 1}`, postAuthor, index + 1)
+  );
+  assert.equal(new Set(tones).size, 8);
+  assert.ok(tones.every((tone) => tone !== OP_AUTHOR_TONE));
+  assert.equal(replyAuthorTone("replier-1", postAuthor, 9), tones[0]);
+});

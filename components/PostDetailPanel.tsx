@@ -117,9 +117,11 @@ export function PostDetailPanel({
     const existingParticipant = detail.participants.find((participant) => participant.user_id === user.id);
     let participants = detail.participants;
     let authorName = existingParticipant?.display_name;
+    let authorSequence = existingParticipant?.sequence;
     if (!existingParticipant) {
       const nextParticipantSequence = Math.max(0, ...detail.participants.map((participant) => participant.sequence)) + 1;
       authorName = getGuestName(nextParticipantSequence - 1);
+      authorSequence = nextParticipantSequence;
       participants = [
         ...detail.participants,
         {
@@ -144,6 +146,7 @@ export function PostDetailPanel({
       created_at: now,
       updated_at: now,
       author_name: authorName ?? "Unknown",
+      author_sequence: authorSequence ?? 0,
       reply_to_sequence: replyTarget?.sequence ?? null,
       reply_to_author_name: replyTarget?.author_name ?? null,
       reply_to_content: replyTarget?.content ?? null,
@@ -378,6 +381,7 @@ export function PostDetailPanel({
         {detail.comments.length === 0 ? <EmptyState title={t("还没有回复")} /> : null}
         <CommentList
           comments={sortedComments}
+          postAuthorId={detail.post.author_id}
           currentPublicNo={detail.post.public_no}
           onReply={openCommentReply}
           onDeleted={refreshAll}

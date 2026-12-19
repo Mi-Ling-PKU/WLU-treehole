@@ -98,3 +98,30 @@ textarea {
 .focus-ring {
   @apply focus:outline-none focus:ring-2 focus:ring-moss/45 focus:ring-offset-2 focus:ring-offset-paper;
 }
+
+.reply-tone {
+  background-color: rgb(var(--reply-tone-bg) / 0.16);
+  color: rgb(var(--reply-tone-fg));
+}
+
+.dark .reply-tone {
+  background-color: rgb(var(--reply-tone-bg) / 0.18);
+}
+
+.reply-tone-0 { --reply-tone-bg: 96 124 153; --reply-tone-fg: 54 78 102; }
+.reply-tone-1 { --reply-tone-bg: 103 131 112; --reply-tone-fg: 61 86 69; }
+.reply-tone-2 { --reply-tone-bg: 153 130 95; --reply-tone-fg: 105 84 48; }
+.reply-tone-3 { --reply-tone-bg: 146 105 112; --reply-tone-fg: 104 67 75; }
+.reply-tone-4 { --reply-tone-bg: 116 111 144; --reply-tone-fg: 77 73 104; }
+.reply-tone-5 { --reply-tone-bg: 95 132 131; --reply-tone-fg: 52 88 88; }
+.reply-tone-6 { --reply-tone-bg: 140 116 99; --reply-tone-fg: 97 76 60; }
+.reply-tone-7 { --reply-tone-bg: 125 133 95; --reply-tone-fg: 81 90 53; }
+
+.dark .reply-tone-0 { --reply-tone-bg: 106 127 150; --reply-tone-fg: 148 162 177; }
+.dark .reply-tone-1 { --reply-tone-bg: 108 133 117; --reply-tone-fg: 150 168 156; }
+.dark .reply-tone-2 { --reply-tone-bg: 151 132 104; --reply-tone-fg: 182 168 145; }
+.dark .reply-tone-3 { --reply-tone-bg: 148 113 120; --reply-tone-fg: 177 151 158; }
+.dark .reply-tone-4 { --reply-tone-bg: 121 117 148; --reply-tone-fg: 157 154 179; }
+.dark .reply-tone-5 { --reply-tone-bg: 103 133 132; --reply-tone-fg: 148 171 170; }
+.dark .reply-tone-6 { --reply-tone-bg: 142 121 106; --reply-tone-fg: 174 158 146; }
+.dark .reply-tone-7 { --reply-tone-bg: 129 135 105; --reply-tone-fg: 163 168 146; }

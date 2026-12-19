@@ -6,6 +6,7 @@ import { PostReferences } from "@/components/PostReferences";
 import { ReferenceText } from "@/components/ReferenceText";
 import { ReportButton } from "@/components/ReportButton";
 import { useLanguage } from "@/lib/i18n";
+import { replyAuthorTone } from "@/lib/reply-colors";
 import type { CommentView } from "@/lib/types";
 
 const formatter = new Intl.DateTimeFormat("zh-CN", {
@@ -17,12 +18,14 @@ const formatter = new Intl.DateTimeFormat("zh-CN", {
 
 export function CommentList({
   comments,
+  postAuthorId,
   onReply,
   onDeleted,
   currentPublicNo,
   withOrigin = true
 }: {
   comments: CommentView[];
+  postAuthorId: string;
   onReply: (comment: CommentView) => void;
   onDeleted?: () => void;
   currentPublicNo: number;
@@ -40,7 +43,9 @@ export function CommentList({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">{t(comment.author_name)}</span>
+              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${replyAuthorTone(comment.author_id, postAuthorId, comment.author_sequence)}`}>
+                {t(comment.author_name)}
+              </span>
               <span className="rounded-md bg-mist px-2 py-1 text-xs font-semibold text-moss">#{comment.sequence}</span>
               {comment.status === "folded" ? (
                 <span className="rounded-md bg-clay/10 px-2 py-1 text-xs font-medium text-clay">{t("已折叠")}</span>

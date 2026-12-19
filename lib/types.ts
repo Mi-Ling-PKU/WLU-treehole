@@ -71,6 +71,7 @@ export type Report = {
 export type PostSummary = Post & {
   is_favorited: boolean;
   references: PostReference[];
+  reply_previews: PostReplyPreview[];
 };
 
 export type PostReference = {
@@ -78,8 +79,18 @@ export type PostReference = {
   content: string;
 };
 
+export type PostReplyPreview = {
+  id: string;
+  sequence: number;
+  author_id: string;
+  author_name: string;
+  author_sequence: number;
+  content: string;
+};
+
 export type CommentView = Comment & {
   author_name: string;
+  author_sequence: number;
   reply_to_sequence: number | null;
   reply_to_author_name: string | null;
   reply_to_content: string | null;
