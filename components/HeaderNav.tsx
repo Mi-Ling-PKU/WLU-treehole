@@ -42,11 +42,15 @@ export function HeaderNav() {
 
   const linkClass = (active: boolean) =>
     `relative inline-flex h-9 flex-1 basis-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-center sm:px-3 ${
-      active ? "bg-moss font-semibold text-onmoss" : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
+      active
+        ? "font-semibold text-moss after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-moss after:content-['']"
+        : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
     }`;
   const iconLinkClass = (active: boolean) =>
     `relative inline-flex h-9 flex-1 basis-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-2 text-center sm:px-3 ${
-      active ? "bg-moss font-semibold text-onmoss" : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
+      active
+        ? "font-semibold text-moss after:absolute after:bottom-0 after:left-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-moss after:content-['']"
+        : "text-ink/70 hover:bg-mist hover:text-ink dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white"
     }`;
 
   return (
