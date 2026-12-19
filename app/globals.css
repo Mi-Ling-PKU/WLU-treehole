@@ -128,6 +128,16 @@ textarea {
   mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
+.reply-strip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.reply-strip::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
 .reply-tone-0 { --reply-tone-bg: 96 124 153; --reply-tone-fg: 54 78 102; }
 .reply-tone-1 { --reply-tone-bg: 103 131 112; --reply-tone-fg: 61 86 69; }
 .reply-tone-2 { --reply-tone-bg: 153 130 95; --reply-tone-fg: 105 84 48; }

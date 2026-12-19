@@ -122,10 +122,10 @@ export function PostCard({
       </div>
       </article>
       {post.reply_previews?.length ? (
-        <div className="mt-2 -mx-2">
+        <div className="mt-2 w-full">
           <div
             ref={stripRef}
-            className={`flex flex-nowrap overflow-x-auto pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
+            className={`reply-strip flex flex-nowrap overflow-x-auto pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
           >
             {post.reply_previews.map((reply, index) => (
               <button
