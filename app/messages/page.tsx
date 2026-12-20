@@ -134,15 +134,14 @@ export default function MessagesPage() {
     }
 
     try {
-      let nextMessages = messages;
-      if (!message.read_at) {
-        await markMessageRead(message.id);
-        nextMessages = messages.map((item) =>
-          item.id === message.id ? { ...item, read_at: new Date().toISOString() } : item
-        );
-        setMessages(nextMessages);
-        notifyMessagesChanged();
-      }
+      await markAllMessagesRead(message.post_id);
+      const readAt = new Date().toISOString();
+      const nextMessages = latestMessagesRef.current.map((item) =>
+        item.post_id === message.post_id && !item.read_at ? { ...item, read_at: readAt } : item
+      );
+      latestMessagesRef.current = nextMessages;
+      setMessages(nextMessages);
+      notifyMessagesChanged();
       saveMessagesSnapshot(userId, nextMessages);
       saveReturnAnchor(userId, message.id);
       const target = message.comment_id
@@ -192,13 +191,13 @@ export default function MessagesPage() {
             <article
               key={message.id}
               data-message-id={message.id}
-              className="rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft"
+              className="relative rounded-md border border-ink/10 bg-panel/90 p-4 shadow-soft"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <MailOpen size={16} className={message.read_at ? "text-ink/35" : "text-moss"} aria-hidden="true" />
                   <h2 className="text-sm font-semibold text-ink">{localized.title}</h2>
-                  {!message.read_at ? <span className="rounded-md bg-moss/10 px-2 py-1 text-xs font-medium text-moss">{t("未读")}</span> : null}
+                  {!message.read_at ? <span className="absolute left-1.5 top-1.5 size-2 rounded-full bg-moss"><span className="sr-only">{t("未读")}</span></span> : null}
                 </div>
                 <span className="text-xs text-ink/55">{formatter.format(new Date(message.created_at))}</span>
               </div>
@@ -208,7 +207,7 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => openMessage(message)}
-                    className="rounded-md bg-moss/[0.12] px-3 py-2 text-xs font-semibold text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+                    className="cursor-pointer after:absolute after:inset-0 after:rounded-md after:content-[''] rounded-md bg-moss/[0.12] px-3 py-2 text-xs font-semibold text-moss transition-colors duration-150 hover:bg-moss/[0.18] active:bg-moss/[0.24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss/50 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
                   >
                     {t("查看树洞")}
                   </button>
@@ -217,7 +216,7 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => markRead(message.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-ink/10 px-3 py-2 text-xs font-semibold text-ink/70 hover:bg-mist"
+                    className="relative z-10 inline-flex items-center gap-1 rounded-md border border-ink/10 px-3 py-2 text-xs font-semibold text-ink/70 hover:bg-mist"
                   >
                     <Check size={14} aria-hidden="true" />
                     {t("标记已读")}
@@ -226,13 +225,13 @@ export default function MessagesPage() {
                   <button
                     type="button"
                     onClick={() => markUnread(message.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-ink/10 px-3 py-2 text-xs font-semibold text-ink/70 hover:bg-mist"
+                    className="relative z-10 inline-flex items-center gap-1 rounded-md border border-ink/10 px-3 py-2 text-xs font-semibold text-ink/70 hover:bg-mist"
                   >
                     <Mail size={14} aria-hidden="true" />
                     {t("设为未读")}
                   </button>
                 )}
-                <div className="ml-auto">
+                <div className="relative z-10 ml-auto">
                   <MessageDeleteButton messageId={message.id} onDeleted={() => handleMessageDeleted(message.id)} />
                 </div>
               </div>

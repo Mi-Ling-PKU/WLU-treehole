@@ -25,7 +25,7 @@ const notices: Record<Language, UserNotice> = {
         heading: "二、信息管理",
         paragraphs: [
           "本站为社区交流平台。在用户之间的日常交流中，本站不会向其他普通用户公开用户的注册信息及真实身份。",
-          "本站开发者和管理员拥有访问平台全部用户数据的权限，包括但不限于注册信息、发帖记录、评论记录及其他系统留存的信息。开发者和管理员承诺，不主动将上述数据用于平台运行、维护、安全保障及社区管理以外的任何用途。",
+          "本站开发者和管理员拥有访问平台全部用户数据的权限，包括但不限于注册信息、发帖记录、评论记录及其他系统留存的信息。开发者和管理员有义务并承诺遵守中华人民共和国有关法律法规，仅在履行职责所必需的范围内访问和处理上述数据，不主动将其用于平台运行、维护、安全保障及社区管理以外的任何用途。",
           "请充分了解本站的信息管理机制及其边界，审慎发布个人信息。"
         ]
       }
@@ -45,7 +45,7 @@ const notices: Record<Language, UserNotice> = {
         heading: "2. Information Management",
         paragraphs: [
           "This site is a community communication platform. In day-to-day communication between users, this site will not disclose users' registration information or real identities to other ordinary users.",
-          "The developers and administrators of this site have access to all user data on the platform, including but not limited to registration information, post records, comment records, and other information retained by the system. Developers and administrators undertake not to proactively use such data for any purpose other than platform operation, maintenance, security, and community management.",
+          "The developers and administrators of this site have access to all user data on the platform, including but not limited to registration information, post records, comment records, and other information retained by the system. Developers and administrators are obligated to comply with and commit to following applicable laws and regulations of the People’s Republic of China. They commit to accessing and processing such data only as necessary to perform their duties and to refraining from proactively using such data for any purpose other than platform operation, maintenance, security, and community management.",
           "Please fully understand this site's information management practices and their boundaries, and post personal information with caution."
         ]
       }

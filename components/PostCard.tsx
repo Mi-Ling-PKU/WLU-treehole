@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { DeleteButton } from "@/components/DeleteButton";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -31,6 +31,10 @@ export function PostCard({
   searchQuery?: string;
 }) {
   const { t, locale } = useLanguage();
+  const repliesById = useMemo(
+    () => new Map(post.reply_previews?.map((reply) => [reply.id, reply])),
+    [post.reply_previews]
+  );
   const stripRef = useRef<HTMLDivElement>(null);
   const [replyFade, setReplyFade] = useState<ReplyFade>("none");
   const previousSearchQueryRef = useRef<string | null>(null);
@@ -205,39 +209,47 @@ export function PostCard({
             ref={stripRef}
             className={`reply-strip -mx-2.5 flex flex-nowrap overflow-x-auto px-2.5 pb-1 ${replyFade === "none" ? "" : `reply-fade-${replyFade}`}`}
           >
-            {post.reply_previews.map((reply, index) => (
-              <button
-                key={reply.id}
-                type="button"
-                data-reply-id={reply.id}
-                onClick={onSelect}
-                aria-label={`${t("查看树洞")} #${post.public_no}`}
-                className={`relative w-52 shrink-0 self-start rounded-md border p-2 text-left transition-colors ${
-                  normalizedSearchQuery && reply.content.toLowerCase().includes(normalizedSearchQuery)
-                    ? "z-10 border-moss/70 ring-2 ring-moss/25"
-                    : "border-ink/10 hover:z-10 hover:border-ink/25"
-                } ${
-                  replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel/90"
-                } ${index > 0 ? "-ml-2" : ""}`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
-                      post.id,
-                      reply.author_id,
-                      post.author_id,
-                      reply.author_sequence
-                    )}`}
-                  >
-                    {t(reply.author_name)}
+            {post.reply_previews.map((reply, index) => {
+              const parent = reply.reply_to_comment_id ? repliesById.get(reply.reply_to_comment_id) : null;
+              return (
+                <button
+                  key={reply.id}
+                  type="button"
+                  data-reply-id={reply.id}
+                  onClick={onSelect}
+                  aria-label={`${t("查看树洞")} #${post.public_no}`}
+                  className={`relative w-52 shrink-0 self-start rounded-md border p-2 text-left transition-colors ${
+                    normalizedSearchQuery && reply.content.toLowerCase().includes(normalizedSearchQuery)
+                      ? "z-10 border-moss/70 ring-2 ring-moss/25"
+                      : "border-ink/10 hover:z-10 hover:border-ink/25"
+                  } ${
+                    replyAuthorSurface(post.id, reply.author_id, post.author_id, reply.author_sequence) || "bg-panel/90"
+                  } ${index > 0 ? "-ml-2" : ""}`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`max-w-[8rem] truncate rounded px-1.5 py-0.5 text-[11px] font-semibold ${replyAuthorTone(
+                        post.id,
+                        reply.author_id,
+                        post.author_id,
+                        reply.author_sequence
+                      )}`}
+                    >
+                      {t(reply.author_name)}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-ink/45">#{reply.sequence}</span>
                   </span>
-                  <span className="shrink-0 text-[11px] text-ink/45">#{reply.sequence}</span>
-                </span>
-                <span className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/80">
-                  {reply.content}
-                </span>
-              </button>
-            ))}
+                  {parent && (
+                    <span className="mt-1.5 block truncate border-l-2 border-moss/50 pl-1.5 pr-1 text-xs leading-4 text-ink/60">
+                      #{parent.sequence} {parent.content}
+                    </span>
+                  )}
+                  <span className="mt-1.5 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-ink/80">
+                    {reply.content}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : null}

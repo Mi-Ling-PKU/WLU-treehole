@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     assertSameOrigin(request);
     const user = requireRequestUser(request);
-    return NextResponse.json(markAllMessagesReadForUser(user.id));
+    return NextResponse.json(markAllMessagesReadForUser(user.id, request.nextUrl.searchParams.get("postId")));
   } catch (error) {
     return errorResponse(error);
   }

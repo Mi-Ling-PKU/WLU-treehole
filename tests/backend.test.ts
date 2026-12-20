@@ -262,8 +262,11 @@ test("self-hosted backend end-to-end", async (t) => {
 
     markMessageReadForUser(alice.user.id, messages[0].id);
     assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
-    markAllMessagesReadForUser(alice.user.id);
+    markAllMessagesReadForUser(alice.user.id, "other-post");
+    assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
+    markAllMessagesReadForUser(alice.user.id, postId);
     assert.equal(hasUnreadMessagesForUser(alice.user.id), false);
+    assert.equal(hasUnreadMessagesForUser(bob.user.id), true);
     markMessageUnreadForUser(alice.user.id, messages[0].id);
     assert.equal(hasUnreadMessagesForUser(alice.user.id), true);
     messages = listMessagesForUser(alice.user.id);
@@ -327,6 +330,7 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.deepEqual(thirdWithReplies?.reply_previews, [
       {
         id: replyWithReferences.id,
+        reply_to_comment_id: null,
         sequence: 1,
         author_id: bob.user.id,
         author_name: "Alice",
@@ -335,6 +339,7 @@ test("self-hosted backend end-to-end", async (t) => {
       },
       {
         id: nestedReply.id,
+        reply_to_comment_id: replyWithReferences.id,
         sequence: 2,
         author_id: alice.user.id,
         author_name: "Bob",

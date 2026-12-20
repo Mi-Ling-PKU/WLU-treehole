@@ -74,6 +74,7 @@ export type PostReference = {
 };
 
 export type PostReplyPreview = {
+  reply_to_comment_id: string | null;
   id: string;
   sequence: number;
   author_id: string;

@@ -70,8 +70,9 @@ export async function markMessageRead(messageId: string) {
   await postJson(`/api/messages/${encodeURIComponent(messageId)}/read`, {});
 }
 
-export async function markAllMessagesRead() {
-  await postJson("/api/messages/read-all", {});
+export async function markAllMessagesRead(postId?: string) {
+  const query = postId === undefined ? "" : `?postId=${encodeURIComponent(postId)}`;
+  await postJson(`/api/messages/read-all${query}`, {});
 }
 
 export async function markMessageUnread(messageId: string) {

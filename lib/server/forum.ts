@@ -110,11 +110,11 @@ function withReplyPreviews(posts: PostSummary[]): PostSummary[] {
   const postIds = posts.map((post) => post.id);
   const commentRows = db
     .prepare(
-      `SELECT id, post_id, sequence, author_id, content FROM comments
+      `SELECT id, post_id, sequence, author_id, content, reply_to_comment_id FROM comments
        WHERE post_id IN (${placeholders(postIds)}) AND status <> 'deleted'
        ORDER BY post_id ASC, sequence ASC`
     )
-    .all(...postIds) as Array<Pick<PostReplyPreview, "id" | "sequence" | "author_id" | "content"> & { post_id: string }>;
+    .all(...postIds) as Array<Pick<PostReplyPreview, "reply_to_comment_id" | "id" | "sequence" | "author_id" | "content"> & { post_id: string }>;
   const participantRows = db
     .prepare(
       `SELECT post_id, user_id, display_name, sequence FROM post_participants
@@ -130,6 +130,7 @@ function withReplyPreviews(posts: PostSummary[]): PostSummary[] {
     const list = repliesByPost.get(comment.post_id) ?? [];
     list.push({
       id: comment.id,
+      reply_to_comment_id: comment.reply_to_comment_id,
       sequence: comment.sequence,
       author_id: comment.author_id,
       author_name: participant?.display_name ?? "Unknown",
@@ -560,7 +561,12 @@ export function markMessageReadForUser(userId: string, messageId: unknown) {
   return { ok: true };
 }
 
-export function markAllMessagesReadForUser(userId: string) {
+export function markAllMessagesReadForUser(userId: string, postId: string | null = null) {
+  if (postId !== null) {
+    getDb().prepare("UPDATE messages SET read_at = ? WHERE user_id = ? AND post_id = ? AND read_at IS NULL")
+      .run(nowIso(), userId, postId);
+    return { ok: true };
+  }
   getDb().prepare("UPDATE messages SET read_at = COALESCE(read_at, ?) WHERE user_id = ? AND read_at IS NULL").run(nowIso(), userId);
   return { ok: true };
 }
