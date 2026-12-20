@@ -88,6 +88,11 @@ function placeholders(items: unknown[]) {
   return items.map(() => "?").join(", ");
 }
 
+// Public author fields are thread-local labels, never database account IDs.
+function publicAuthor(postId: string, sequence: number, author: string, viewer: string) {
+  return author === viewer ? "self" : `${postId}:${sequence}`;
+}
+
 function withFavoriteState(posts: Post[], userId: string): PostSummary[] {
   if (posts.length === 0) {
     return [];
@@ -98,11 +103,16 @@ function withFavoriteState(posts: Post[], userId: string): PostSummary[] {
     .all(userId, ...ids) as Array<{ post_id: string }>;
   const favoriteIds = new Set(rows.map((row) => row.post_id));
   return withReplyPreviews(
-    withReferences(posts).map((post) => ({ ...post, is_favorited: favoriteIds.has(post.id) }))
+    withReferences(posts).map((post) => ({
+      ...post,
+      author_id: publicAuthor(post.id, 0, post.author_id, userId),
+      is_favorited: favoriteIds.has(post.id)
+    })),
+    userId
   );
 }
 
-function withReplyPreviews(posts: PostSummary[]): PostSummary[] {
+function withReplyPreviews(posts: PostSummary[], userId: string): PostSummary[] {
   if (posts.length === 0) {
     return posts;
   }
@@ -132,7 +142,7 @@ function withReplyPreviews(posts: PostSummary[]): PostSummary[] {
       id: comment.id,
       reply_to_comment_id: comment.reply_to_comment_id,
       sequence: comment.sequence,
-      author_id: comment.author_id,
+      author_id: publicAuthor(comment.post_id, participant?.sequence ?? -1, comment.author_id, userId),
       author_name: participant?.display_name ?? "Unknown",
       author_sequence: participant?.sequence ?? 0,
       content: comment.content
@@ -320,6 +330,7 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
     }
     return {
       ...comment,
+      author_id: publicAuthor(post.id, sequenceByUser.get(comment.author_id) ?? -1, comment.author_id, userId),
       author_name: nameByUser.get(comment.author_id) ?? "Unknown",
       author_sequence: sequenceByUser.get(comment.author_id) ?? 0,
       reply_to_sequence: replied?.sequence ?? null,
@@ -329,7 +340,14 @@ export function getPostDetailForUser(userId: string, postIdOrPublicNo: string): 
     };
   });
 
-  return { post: postSummary, participants, comments: commentViews };
+  return {
+    post: postSummary,
+    participants: participants.map((participant) => ({
+      ...participant,
+      user_id: publicAuthor(post.id, participant.sequence, participant.user_id, userId)
+    })),
+    comments: commentViews
+  };
 }
 
 export function createPostForUser(userId: string, rawContent: unknown) {

@@ -118,7 +118,7 @@ test("detail updates sync both board snapshots", () => {
     is_favorited: false,
     favorite_count: 0,
     reply_count: 1,
-    reply_previews: [{ id: "c1", sequence: 1, author_id: "bob", author_name: "Bob", author_sequence: 2, content: "回复" }]
+    reply_previews: [{ id: "c1", reply_to_comment_id: null, sequence: 1, author_id: "bob", author_name: "Bob", author_sequence: 2, content: "回复" }]
   };
   syncBoardSnapshotPost("alice", withReply);
   assert.equal(readBoardSnapshot("alice", "all")?.posts[0].reply_count, 1);

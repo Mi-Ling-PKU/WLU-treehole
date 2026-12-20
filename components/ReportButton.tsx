@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Flag } from "lucide-react";
 import { createReport } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
-import { useAuthUser } from "@/lib/use-auth";
 import type { ReportTargetType } from "@/lib/types";
 
 export function ReportButton({
@@ -17,13 +16,12 @@ export function ReportButton({
   authorId?: string;
 }) {
   const { t } = useLanguage();
-  const { user } = useAuthUser();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (authorId && user?.id === authorId) {
+  if (authorId === "self") {
     return null;
   }
 

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteOwnContent } from "@/lib/data";
 import { useLanguage } from "@/lib/i18n";
-import { useAuthUser } from "@/lib/use-auth";
 import type { ReportTargetType } from "@/lib/types";
 
 export function DeleteButton({
@@ -18,14 +17,12 @@ export function DeleteButton({
   authorId: string;
   onDeleted?: () => void;
 }) {
-  const { user } = useAuthUser();
   const { t } = useLanguage();
-  const currentUserId = user?.id ?? null;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  if (currentUserId !== authorId) {
+  if (authorId !== "self") {
     return null;
   }
 

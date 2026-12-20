@@ -313,11 +313,16 @@ export function saveBoardSnapshot(
   mode: "all" | "favorites",
   snapshot: Omit<BoardSnapshot, "savedAt">
 ) {
-  writeJson(`${BOARD_PREFIX}${scope(userId)}:${mode}`, { ...snapshot, savedAt: Date.now() });
+  writeJson(`${BOARD_PREFIX}${scope(userId)}:${mode}`, { ...snapshot, version: 2, savedAt: Date.now() });
 }
 
 export function readBoardSnapshot(userId: string, mode: "all" | "favorites"): BoardSnapshot | null {
-  const snapshot = readJson<BoardSnapshot>(`${BOARD_PREFIX}${scope(userId)}:${mode}`);
+  const key = `${BOARD_PREFIX}${scope(userId)}:${mode}`;
+  const snapshot = readJson<BoardSnapshot & { version?: number }>(key);
+  if (snapshot && snapshot.version !== 2) {
+    try { storage()?.removeItem(key); } catch { /* Ignore unavailable browser storage. */ }
+    return null;
+  }
   return snapshot && Array.isArray(snapshot.posts) ? snapshot : null;
 }
 

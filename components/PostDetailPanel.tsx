@@ -143,7 +143,7 @@ export function PostDetailPanel({
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const now = new Date().toISOString();
     const nextSequence = Math.max(0, ...detail.comments.map((comment) => comment.sequence)) + 1;
-    const existingParticipant = detail.participants.find((participant) => participant.user_id === user.id);
+    const existingParticipant = detail.participants.find((participant) => participant.user_id === "self");
     let participants = detail.participants;
     let authorName = existingParticipant?.display_name;
     let authorSequence = existingParticipant?.sequence;
@@ -155,7 +155,7 @@ export function PostDetailPanel({
         ...detail.participants,
         {
           post_id: detail.post.id,
-          user_id: user.id,
+          user_id: "self",
           display_name: authorName,
           sequence: nextParticipantSequence,
           created_at: now
@@ -166,7 +166,7 @@ export function PostDetailPanel({
       id: tempId,
       post_id: detail.post.id,
       sequence: nextSequence,
-      author_id: user.id,
+      author_id: "self",
       reply_to_comment_id: replyTarget?.id ?? null,
       content,
       status: "active",

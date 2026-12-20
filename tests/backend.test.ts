@@ -327,12 +327,22 @@ test("self-hosted backend end-to-end", async (t) => {
     assert.equal(commentDetail?.comments[0].author_sequence, 1);
     assert.equal(commentDetail?.comments[1].author_sequence, 2);
     const thirdWithReplies = listPostsForUser(alice.user.id, "all").find((post) => post.id === third.id);
+    const firstDetail = getPostDetailForUser(alice.user.id, postId);
+    assert.ok(firstDetail && commentDetail);
+    assert.notEqual(firstDetail.comments[0].author_id, commentDetail.comments[0].author_id);
+    assert.equal(commentDetail.participants[1].user_id, commentDetail.comments[0].author_id);
+    assert.equal(commentDetail.post.author_id, commentDetail.participants[0].user_id);
+    assert.equal(commentDetail.comments[1].author_id, "self");
+    for (const payload of [firstDetail, commentDetail, listPostsForUser(alice.user.id, "all"),
+      listPostsForUser(alice.user.id, "favorites"), listPostsForUser(alice.user.id, "search", "引用")]) {
+      for (const account of [alice, bob, carol]) assert.ok(!JSON.stringify(payload).includes(account.user.id));
+    }
     assert.deepEqual(thirdWithReplies?.reply_previews, [
       {
         id: replyWithReferences.id,
         reply_to_comment_id: null,
         sequence: 1,
-        author_id: bob.user.id,
+        author_id: `${third.id}:1`,
         author_name: "Alice",
         author_sequence: 1,
         content: "回复里也引用 #100001 和 #100000"
@@ -341,7 +351,7 @@ test("self-hosted backend end-to-end", async (t) => {
         id: nestedReply.id,
         reply_to_comment_id: replyWithReferences.id,
         sequence: 2,
-        author_id: alice.user.id,
+        author_id: "self",
         author_name: "Bob",
         author_sequence: 2,
         content: "回复的回复引用 #100001"

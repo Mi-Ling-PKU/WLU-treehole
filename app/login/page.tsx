@@ -177,7 +177,7 @@ export default function LoginPage() {
               <div className="space-y-5 text-sm leading-6 text-ink/70">
                 {notice.sections.map((section) => (
                   <section key={section.heading}>
-                    <h2 className="mb-1.5 text-sm font-semibold text-ink">{section.heading}</h2>
+                    <h2 className="mb-2 text-xl font-semibold text-ink">{section.heading}</h2>
                     <div className="space-y-2.5">
                       {section.paragraphs.map((paragraph) => (
                         <NoticeParagraph key={paragraph} text={paragraph} />
