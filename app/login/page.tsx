@@ -11,6 +11,7 @@ import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { setAuthUser } from "@/lib/auth-client";
 import { postJson } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n";
+import { NoticeParagraph } from "@/components/NoticeParagraph";
 import { getUserNotice } from "@/lib/user-notice";
 
 type Mode = "login" | "signup" | "forgot";
@@ -179,7 +180,7 @@ export default function LoginPage() {
                     <h2 className="mb-1.5 text-sm font-semibold text-ink">{section.heading}</h2>
                     <div className="space-y-2.5">
                       {section.paragraphs.map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
+                        <NoticeParagraph key={paragraph} text={paragraph} />
                       ))}
                     </div>
                   </section>

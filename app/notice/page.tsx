@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { ContactDeveloper } from "@/components/ContactDeveloper";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useLanguage } from "@/lib/i18n";
+import { NoticeParagraph } from "@/components/NoticeParagraph";
 import { getUserNotice } from "@/lib/user-notice";
 
 export default function NoticePage() {
@@ -26,7 +27,7 @@ export default function NoticePage() {
               <h2 className="mb-1.5 text-sm font-semibold text-ink">{section.heading}</h2>
               <div className="space-y-2.5">
                 {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
+                  <NoticeParagraph key={paragraph} text={paragraph} />
                 ))}
               </div>
             </section>
