@@ -1,40 +1,30 @@
-# Free Treehole
+# WLU Treehole · W 大树洞
 
-Free Treehole is an anonymous community board for verified members of a campus community. Users sign in with a university email address, publish posts, reply under per-thread aliases, follow discussions, search public conversations, and report content to moderators.
+[访问树洞](https://wlutreehole.cn) · [本地运行](#run-locally) · [部署指南](docs/SELF_HOSTED_DEPLOYMENT.md)
 
-The whole application runs as one self-hosted Next.js process. Data lives in a local SQLite file and email is delivered through SMTP. No cloud database, managed backend, or third-party application service is required at runtime.
+W 大树洞是一个独立开发和运营的非官方校园社区。通过邮箱验证的成员可以分享课程体验、交流科研与日常生活，也可以只关注自己感兴趣的讨论。
 
-## What the application includes
+**每个话题里，参与者都有一个固定称呼。** 发帖人显示为「洞主」，其他人依次获得 Alice、Bob 等化名。换一个帖子，称呼重新分配。同一段对话中可以认出彼此，跨帖出现的同名用户可能是不同的人。
 
-### Accounts and email
+仅通过验证的成员可以阅读帖子和回复，包括通过直接链接和 API 访问。匿名仅限于普通用户之间。站点运营者可以通过后台记录将发言关联到注册账号。
 
-- Registration is restricted to the exact domains configured in `ALLOWED_EMAIL_DOMAINS`.
-- Passwords are stored as salted `scrypt` hashes. Sessions use an opaque, HTTP-only cookie; only a SHA-256 hash of the session token is stored in the database.
-- Registration signs the account in without sending a code. After accepting the User Notice, the account must confirm its email address with a six-digit code before entering the site. Codes expire after ten minutes and allow at most five attempts.
-- Forgot-password uses the same email-code flow. Completing a reset replaces the password, invalidates existing sessions, and refreshes the account's email-verification timestamp.
-- Every three months, signed-in users must verify their email again before continuing. The check is enforced by protected API routes as well as by the interface.
-- Verification emails, password-reset emails, and interface messages are generated in Chinese or English according to the user's selected language.
-- Rate limits cover login, registration, email verification, and password reset. They are held in process memory, which matches the single-process SQLite deployment model.
+## About the project
 
-### Community
+WLU Treehole is an independently operated discussion board. It is not affiliated with the university. Members verify their email address before reading or posting. Aliases are local to each thread, and operators can link posts and replies to the accounts that created them.
 
-- The feed opens a dedicated page for each post at `/post/[id]`. Both UUIDs and public post numbers are accepted in the URL.
-- Public post numbers begin at `100000` and increase from there.
-- Replies use stable per-thread aliases. The original poster is shown as 洞主; other participants receive names such as Alice, Bob, and Carol.
-- A reply can address another reply. The addressed reply is always quoted above the response. Replies can also refer to other posts by number; referenced posts are shown in an expandable quoted-content block.
-- Users can follow posts, receive reply notifications, search posts and replies, and mark messages as read or unread.
-- Reports enter an admin review queue. Admins can fold, delete, restore content, resolve reports, and apply temporary bans.
-- Authors can delete their own posts and replies.
+### Reading and participation
 
-### Interface and reading state
+- **Follow a conversation.** Reply to a post or quote a specific reply. Follow a thread to receive notifications when someone responds.
+- **Connect discussions.** Reference an earlier post by its number, such as `#100000`. Search across posts and replies or limit results to posts.
+- **Pick up where you left off.** Returning from a thread brings the source item back into view. The browser keeps list and search state in user-scoped session storage and clears it on sign-out.
+- **Choose a reading environment.** Switch between Chinese and English, light and dark themes, accent colors and backgrounds.
+- **Moderate content.** Authors can delete their posts and replies. Members can report content for review. Moderators can fold, delete or restore content and apply temporary bans.
 
-- The interface supports Chinese and English. The language selector appears on every signed-out screen and in settings.
-- New users read and accept the User Notice before registration. The same notice remains available from settings.
-- Settings cover language, light/dark theme, accent colors, the starry or solid background, background dimming, custom images, account recovery, and the developer contact email.
-- Returning to the feed, favorites, or messages places the source post or message at the top of the viewport. Returning from a reference restores the source post. List state and search query are retained, as is each reply row's horizontal position; navigation state is scoped to the signed-in user in `sessionStorage` and cleared on sign-out.
-- Returning to a list uses cached content. A new list is fetched on an explicit refresh, a search change, or after publishing or deleting content. Refreshing is available from the Square tab when already at the top, and by pull-to-refresh on touch devices.
+### Live site and repository
 
-## How it is put together
+The [live site](https://wlutreehole.cn) also supports clickable tags, link confirmation and grouped quote previews. These changes are not yet in this branch. The setup instructions below describe the code in this repository.
+
+## Architecture
 
 The browser UI is built with the Next.js App Router, React, TypeScript, and Tailwind CSS. Client components call JSON route handlers under `app/api/`; those handlers validate the session and same-origin request, then use the server modules in `lib/server/` to read or mutate SQLite. Nodemailer sends account emails through the configured SMTP server.
 
@@ -61,12 +51,14 @@ SQLite runs in WAL mode. The schema is created automatically when the database i
 ## Run locally
 
 ```bash
+git clone https://github.com/Mi-Ling-PKU/WLU-treehole.git
+cd WLU-treehole
 npm ci
 cp .env.example .env.local
 openssl rand -hex 32
 ```
 
-Set `APP_SECRET` to the generated value in `.env.local`. For local development, the defaults in `.env.example` are enough; `EMAIL_DELIVERY=console` prints verification codes to the server log instead of sending email.
+Set `APP_SECRET` to the generated value in `.env.local`. Set `ALLOWED_EMAIL_DOMAINS=example.com` to try the app with `alice@example.com`. Keep `EMAIL_DELIVERY=console` for local testing. This prints verification codes to the server log instead of sending email.
 
 ```bash
 npm run dev
@@ -93,9 +85,9 @@ All configuration is read from `.env.local` or the process environment.
 
 ## Email flows
 
-Registration creates a pending account and emails a six-digit code. Verifying the code activates the account and creates a session. A user who has forgotten their password can request a reset code, set a new password, and sign in again; resetting invalidates all existing sessions. Users are also asked to verify their email again when their last confirmed verification is 90 days old.
+Registration creates an account and starts a session. The user then requests a six-digit email code. The server blocks access to discussions until verification succeeds. Codes expire after ten minutes. A user who has forgotten their password can request a reset code, set a new password, and sign in again; resetting invalidates all existing sessions. Users are also asked to verify their email again when their last confirmed verification is 90 days old.
 
-The code is stored only as an HMAC, not as plaintext. The API never accepts third-party proof of ownership, raw email headers, or codes from another purpose.
+SQLite stores a keyed hash of the code. Console delivery logs the code in plaintext, so use SMTP in production. The API never accepts third-party proof of ownership, raw email headers, or codes from another purpose.
 
 For real delivery, configure SMTP:
 
@@ -129,18 +121,17 @@ The application is designed for one Node process. Rate limits are in process mem
 
 ## Privacy and safety
 
-- Public pages expose per-thread aliases, not email addresses. Account data remains available to the operator: the User Notice explains that developers and administrators can access user records, posts, replies, and other stored data for operation, maintenance, security, and community management.
-- `ALLOWED_EMAIL_DOMAINS` is an exact suffix check after email normalization; `evil-westlake.edu.cn` and `sub.westlake.edu.cn` do not match `westlake.edu.cn`.
-- Mutating API requests reject cross-site browser origins. Session cookies are `HttpOnly` and `SameSite=Lax`.
-- Verification codes and account records are kept local to the deployment. Rate-limit values protect interactive endpoints from repeated attempts.
-- The admin area is available only to addresses added through `ADMIN_EMAILS` (after registration and verification) or inserted into the `admins` table.
+- The posts API checks the session and email verification on the server. A direct post URL does not grant access.
+- Email domains match exactly. Allowing `example.com` does not allow `sub.example.com`.
+- Passwords are hashed with scrypt. Sessions use an opaque, HTTP-only cookie with `SameSite=Lax`. SQLite stores a hash of the session token.
+- Posts and replies retain account identifiers. Limit database access and explain your retention and moderation practices to members before opening registration.
 
 ## Admin setup
 
 Set the admin addresses before starting the application, then register and verify each address normally:
 
 ```env
-ADMIN_EMAILS=alice@westlake.edu.cn,second-admin@westlake.edu.cn
+ADMIN_EMAILS=alice@example.com,second-admin@example.com
 ```
 
 An admins record is created at verification or login. For an account that already exists, it can also be added directly:
@@ -149,7 +140,7 @@ An admins record is created at verification or login. For an account that alread
 INSERT INTO admins(user_id, created_at)
 SELECT id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 FROM users
-WHERE email = 'admin@westlake.edu.cn'
+WHERE email = 'admin@example.com'
 ON CONFLICT(user_id) DO NOTHING;
 ```
 
@@ -186,7 +177,7 @@ The `supabase/` directory contains SQL files from an earlier deployment of the p
 
 ## Credits
 
-Free Treehole is inspired by PKU Treehole culture. The implementation also acknowledges ideas and prior art from the open-source projects `xmcp/webhole` and `jimmielin/the-light`.
+WLU Treehole is inspired by PKU Treehole culture. The implementation also acknowledges ideas and prior art from the open-source projects `xmcp/webhole` and `jimmielin/the-light`.
 
 ## Contributors
 
